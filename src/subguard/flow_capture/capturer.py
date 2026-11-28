@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -14,6 +15,94 @@ from .models import CapturedFlow, CapturedScreen
 
 class InvalidPublicUrlError(ValueError):
     """Raised when a URL is not clearly a public HTTP(S) URL."""
+
+
+class _EvidenceDomParser(HTMLParser):
+    """Keep page structure while omitting executable and non-visible payloads."""
+
+    _OMIT_TAGS = {"iframe", "noscript", "script", "style", "template"}
+    _VOID_TAGS = {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.parts: list[str] = []
+        self._omitted_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self._omitted_depth:
+            if tag not in self._VOID_TAGS:
+                self._omitted_depth += 1
+            return
+        if tag in self._OMIT_TAGS:
+            if tag not in self._VOID_TAGS:
+                self._omitted_depth = 1
+            return
+        if tag == "input" and any(
+            name.lower() == "type" and (value or "").lower() == "hidden"
+            for name, value in attrs
+        ):
+            return
+        self.parts.append(self.get_starttag_text())
+
+    def handle_startendtag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        if self._omitted_depth or tag in self._OMIT_TAGS:
+            return
+        if tag == "input" and any(
+            name.lower() == "type" and (value or "").lower() == "hidden"
+            for name, value in attrs
+        ):
+            return
+        self.parts.append(self.get_starttag_text())
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._omitted_depth:
+            if tag not in self._VOID_TAGS:
+                self._omitted_depth -= 1
+            return
+        self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data: str) -> None:
+        if not self._omitted_depth:
+            self.parts.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        if not self._omitted_depth:
+            self.parts.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        if not self._omitted_depth:
+            self.parts.append(f"&#{name};")
+
+    def handle_comment(self, data: str) -> None:
+        return
+
+    def handle_decl(self, decl: str) -> None:
+        self.parts.append(f"<!{decl}>")
+
+
+def _trim_dom_html(html: str) -> str:
+    """Remove scripts, styles, embedded frames and hidden inputs from DOM evidence."""
+    parser = _EvidenceDomParser()
+    parser.feed(html)
+    parser.close()
+    return "".join(parser.parts)
 
 
 def validate_public_url(url: str) -> str:
@@ -51,7 +140,14 @@ class FlowCapturer:
         self.headless = headless
         self.timeout_ms = timeout_ms
 
-    def capture(self, url: str, flow_type: str, next_selectors: list[str]) -> CapturedFlow:
+    def capture(
+        self,
+        url: str,
+        flow_type: str,
+        next_selectors: list[str],
+        *,
+        ready_selector: str | None = None,
+    ) -> CapturedFlow:
         """Capture the initial page and each screen reached by a next selector."""
         source_url = validate_public_url(url)
         if flow_type not in {"sign-up", "cancellation"}:
@@ -62,7 +158,7 @@ class FlowCapturer:
             browser = playwright.chromium.launch(headless=self.headless)
             try:
                 screens = self._capture_with_browser(
-                    browser, source_url, flow_type, next_selectors
+                    browser, source_url, flow_type, next_selectors, ready_selector
                 )
             finally:
                 browser.close()
@@ -85,6 +181,7 @@ class FlowCapturer:
         source_url: str,
         flow_type: str,
         next_selectors: list[str],
+        ready_selector: str | None,
     ) -> list[CapturedScreen]:
         context = browser.new_context()
         page = context.new_page()
@@ -92,14 +189,20 @@ class FlowCapturer:
         screens: list[CapturedScreen] = []
         try:
             page.goto(source_url, wait_until="domcontentloaded")
+            self._wait_for_ready(page, ready_selector)
             screens.append(self._save_screen(page, 1))
             for order, selector in enumerate(next_selectors, start=2):
                 page.locator(selector).first.click()
                 page.wait_for_load_state("domcontentloaded")
+                self._wait_for_ready(page, ready_selector)
                 screens.append(self._save_screen(page, order))
         finally:
             context.close()
         return screens
+
+    def _wait_for_ready(self, page: Page, ready_selector: str | None) -> None:
+        if ready_selector:
+            page.locator(ready_selector).first.wait_for(state="visible")
 
     def _save_screen(self, page: Page, order: int) -> CapturedScreen:
         screen_dir = self.output_dir / f"screen-{order:03d}"
@@ -108,7 +211,8 @@ class FlowCapturer:
         text_path = screen_dir / "visible-text.txt"
         screenshot_path = screen_dir / "screenshot.png"
 
-        dom_path.write_text(page.content(), encoding="utf-8")
+        dom_html = _trim_dom_html(page.content())
+        dom_path.write_text(dom_html, encoding="utf-8")
         text_path.write_text(page.locator("body").inner_text(), encoding="utf-8")
         page.screenshot(path=str(screenshot_path), full_page=True)
         return CapturedScreen(

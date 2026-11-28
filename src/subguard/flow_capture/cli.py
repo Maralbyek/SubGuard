@@ -22,6 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="Visible selector to click for the next screen; repeat in screen order.",
     )
+    parser.add_argument(
+        "--ready-selector",
+        help="Visible selector that confirms a dynamically rendered screen is ready.",
+    )
     parser.add_argument("--output-dir", default="captures/flow", help="Evidence output directory.")
     return parser
 
@@ -32,6 +36,7 @@ def main() -> None:
         args.url,
         args.flow_type,
         args.next_selector,
+        ready_selector=args.ready_selector,
     )
     print(f"Captured {len(flow.screens)} screen(s) in {flow.output_dir}")
 

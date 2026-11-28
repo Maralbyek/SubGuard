@@ -11,10 +11,16 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
   the standalone offline-evaluation summary table.
 - **BLD-04:** `FlowCapturer`, which captures an ordered public flow with the DOM,
   visible text, and a screenshot for each screen.
-- **BLD-05 (in progress):** API-independent judge prompt construction and
-  response parsing. The Anthropic API call and database connection are not
-  implemented yet.
-- **Not implemented yet:** classifier, retriever, remediation generator,
+- **BLD-05 (API-free portion):** judge prompt construction and response parsing
+  are implemented; the Anthropic API call and database connection are not.
+- **DAT-02 (initial mapping):** `data/requirement-clause-map.json` maps the
+  Draft 1.2 checklist rows to extracted clauses. T1-05 is excluded. Tier 1 is
+  conditional on the 2014 Order, whose Gazette text is not yet in the project;
+  ETT scope for single-vendor sites remains subject to supervisor review.
+- **Classifier/retriever (baseline):** a keyword-based public landing-page
+  classifier and local TF-IDF clause retriever are implemented. They are
+  prototypes, not validated legal or statistical classifiers.
+- **Not implemented yet:** database persistence, remediation generator,
   report generator, and offline evaluator.
 
 ## Repository layout
@@ -24,8 +30,8 @@ docs/                         Project report and project documentation
 db/schema.sql                PostgreSQL schema for BLD-03
 src/subguard/
   flow_capture/               Playwright flow capture implementation
-  classifier/                 Reserved for the service classifier
-  retriever/                  Reserved for clause retrieval
+  classifier/                  Public landing-page category baseline
+  retriever/                   Requirement mapping and local TF-IDF search
   judge/                      Prompt and finding helpers; no API call yet
   remediation/                Reserved for remediation generation
   reporting/                  Reserved for compliance reports
@@ -68,6 +74,30 @@ metadata.
 
 Only `http` and `https` URLs are accepted. URLs containing credentials and
 obvious local/private hosts are rejected.
+
+The CLI also supports `--ready-selector` for pages that render flow content
+after initial navigation. The selector must identify visible content that
+confirms the screen is ready. Captured DOM files omit scripts, styles, embedded
+frames, HTML comments, and hidden inputs; visible text and screenshots are
+captured separately.
+
+## Checklist mapping and early pipeline baselines
+
+The current DAT-02 mapping is in
+[`data/requirement-clause-map.json`](data/requirement-clause-map.json), with
+source notes in [`docs/legal-clause-catalog.md`](docs/legal-clause-catalog.md).
+The mapping follows checklist Draft 1.2, excludes dropped row T1-05, and is
+not a legal opinion. Tier 1 remains conditional on the prescribed service
+categories; the 2014 Order Gazette text is still outstanding. Applicability
+of the 2024 ETT Regulations to single-vendor supplier sites also remains open
+for supervisor review.
+
+`subguard.classifier.classify_public_page(url)` reads a public landing page's
+title, description, and visible text. The keyword rules are only a first-pass
+prototype; unknown or mixed categories are marked for manual review.
+`subguard.retriever.Retriever` can return the manually mapped clauses for a
+requirement or rank the local catalog with TF-IDF cosine similarity. This
+small local lexical index is a baseline, not a trained legal embedding model.
 
 ## Judge preparation and offline test
 
