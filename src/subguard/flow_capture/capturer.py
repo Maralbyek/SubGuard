@@ -188,7 +188,7 @@ class FlowCapturer:
         page.set_default_timeout(self.timeout_ms)
         screens: list[CapturedScreen] = []
         try:
-            page.goto(source_url, wait_until="domcontentloaded")
+            page.goto(source_url, wait_until="load")
             self._wait_for_ready(page, ready_selector)
             screens.append(self._save_screen(page, 1))
             for order, selector in enumerate(next_selectors, start=2):

@@ -75,11 +75,11 @@ metadata.
 Only `http` and `https` URLs are accepted. URLs containing credentials and
 obvious local/private hosts are rejected.
 
-The CLI also supports `--ready-selector` for pages that render flow content
-after initial navigation. The selector must identify visible content that
-confirms the screen is ready. Captured DOM files omit scripts, styles, embedded
-frames, HTML comments, and hidden inputs; visible text and screenshots are
-captured separately.
+The capturer waits for the browser's page-load event and the CLI also supports
+`--ready-selector` for pages that render flow content afterwards. The selector
+must identify visible content that confirms the screen is ready. Captured DOM
+files omit scripts, styles, embedded frames, HTML comments, and hidden inputs;
+visible text and screenshots are captured separately.
 
 ## Checklist mapping and early pipeline baselines
 
