@@ -34,3 +34,14 @@ def test_unknown_service_is_sent_for_manual_tier_review():
     assert result.categories == ("unclassified",)
     assert result.tier1_applicable is None
     assert result.needs_manual_review is True
+
+
+def test_water_purifier_rental_is_tier_one_water_filtration():
+    result = classify_service(
+        title="Coway Villaem water purifier",
+        page_text="Rent this water purifier with a monthly rental package.",
+    )
+
+    assert result.categories == ("water_filtration",)
+    assert result.tier1_applicable is True
+    assert result.applicable_tiers == ("tier-1", "tier-2")

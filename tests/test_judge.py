@@ -113,6 +113,18 @@ def test_fake_answer_is_parsed_and_saved_in_finding_format(tmp_path):
             '"page_element":{"screen_order":2,"description":"button","tag_name":"button"}}',
             "screen_order",
         ),
+        (
+            '{"verdict":"NOT_MET","confidence_percent":80,"rationale":"x",'
+            '"page_element":{"screen_order":1,"description":"button","tag_name":"button"},'
+            '"remediation_text":null}',
+            "remediation_text",
+        ),
+        (
+            '{"verdict":"PARTIAL","confidence_percent":80,"rationale":"x",'
+            '"page_element":{"screen_order":1,"description":"button","tag_name":"button"},'
+            '"remediation_text":"  "}',
+            "remediation_text",
+        ),
     ],
 )
 def test_parser_rejects_invalid_judge_answers(answer, error):

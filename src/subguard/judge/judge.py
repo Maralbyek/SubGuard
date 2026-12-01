@@ -218,6 +218,8 @@ def parse_judge_answer(
     remediation = answer.get("remediation_text")
     if remediation is not None and not isinstance(remediation, str):
         raise JudgeResponseError("remediation_text must be a string or null.")
+    if verdict in {"NOT_MET", "PARTIAL"} and (remediation is None or not remediation.strip()):
+        raise JudgeResponseError("NOT_MET and PARTIAL answers must include remediation_text.")
 
     return JudgeFinding(
         verdict=verdict,

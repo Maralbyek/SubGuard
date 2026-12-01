@@ -23,7 +23,12 @@ _PRESCRIBED_TERMS = {
     "maintenance": ("maintenance service", "repair service", "water filter maintenance"),
     "matchmaking": ("matchmaking", "dating agency"),
     "memorial_management": ("memorial management", "memorial service"),
-    "water_filtration": ("water filtration", "water purifier subscription"),
+    "water_filtration": (
+        "water filtration",
+        "water purification",
+        "water purifier",
+        "water filter",
+    ),
 }
 _NON_PRESCRIBED_TERMS = {
     "digital_entertainment": (
