@@ -20,3 +20,4 @@ captures/
 .vscode/*
 !.vscode/settings.json
 
+*.egg-info/
