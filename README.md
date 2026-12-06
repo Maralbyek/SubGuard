@@ -205,7 +205,7 @@ subguard-evaluate `
   --adjudications data/adjudications.csv `
   --json-out out/evaluation.json `
   --markdown-out out/evaluation.md `
-  --disagreements-out out/disagreements.csv
+  --judgments-out out/judgments.csv
 ```
 
 The JSON matches `evaluation_run.metrics`; the Markdown holds the Chapter 4
@@ -215,6 +215,9 @@ tables.
   example `--run gemini=out/run-gemini`). Each run is scored against the
   annotators, and the "Judge vs judge" table gives Cohen's kappa between every
   two runs on the pairs both judged.
-- **Error analysis:** `disagreements.csv` lists every false alarm and miss with
-  the judge's rationale and an empty `reason` column for the annotators to
-  fill in after the run.
+- **All judgments kept:** `judgments.csv` has one row per (flow, requirement):
+  both annotators' labels, the gold label and its status (scored, excluded,
+  unresolved), and for each AI run its verdict, outcome (good catch, false
+  alarm, miss, correct), exact match and rationale, agreed or not. The empty
+  `reason` column is for the annotators' error analysis; filter on outcome to
+  see only the disagreements.

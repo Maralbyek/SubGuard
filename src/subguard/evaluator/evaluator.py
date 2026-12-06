@@ -266,31 +266,55 @@ def score_run(
     }
 
 
-def disagreements(
-    runs: list[RunFindings], gold: dict[Pair, str]
+def judgments(
+    runs: list[RunFindings],
+    annotations: dict[Pair, dict[str, str]],
+    gold: dict[Pair, str],
 ) -> list[dict[str, str]]:
-    """Every false alarm and miss, for error analysis; 'reason' is filled in by people."""
+    """Every (flow, requirement) pair with every human and AI judgment, agreed or not.
+
+    Humans are the ground truth; each AI run is compared against them. The
+    'reason' column is left empty for the annotators to fill in after the run.
+    """
+    annotators = sorted({name for labels in annotations.values() for name in labels})
+    pairs = sorted(set(annotations) | {p for run in runs for p in run.verdicts})
     rows: list[dict[str, str]] = []
-    for run in runs:
-        for pair, gold_label in sorted(gold.items()):
-            predicted = run.verdicts.get(pair)
-            if gold_label not in VERDICTS or predicted is None:
-                continue
-            gold_pos, pred_pos = gold_label in POSITIVE, predicted in POSITIVE
-            if gold_pos == pred_pos:
-                continue
-            rows.append(
-                {
-                    "run": run.name,
-                    "flow_url": pair[0],
-                    "requirement_code": pair[1],
-                    "humans_said": gold_label,
-                    "subguard_said": predicted,
-                    "type": "false alarm" if pred_pos else "miss",
-                    "subguard_rationale": run.rationales.get(pair, ""),
-                    "reason": "",
-                }
+    for pair in pairs:
+        labels = annotations.get(pair, {})
+        gold_label = gold.get(pair, "")
+        if pair not in annotations:
+            status = "not annotated"
+        elif not gold_label:
+            status = "unresolved"
+        elif gold_label in EXCLUDED_LABELS:
+            status = f"excluded ({gold_label})"
+        else:
+            status = "scored"
+        row = {"flow_url": pair[0], "requirement_code": pair[1]}
+        for name in annotators:
+            row[f"label_{name}"] = labels.get(name, "")
+        row["gold"] = gold_label
+        row["status"] = status
+        for run in runs:
+            verdict = run.verdicts.get(pair, "")
+            if status != "scored" or not verdict:
+                outcome = ""
+            else:
+                gold_pos, pred_pos = gold_label in POSITIVE, verdict in POSITIVE
+                outcome = (
+                    "good catch" if gold_pos and pred_pos
+                    else "false alarm" if pred_pos
+                    else "miss" if gold_pos
+                    else "correct (fine)"
+                )
+            row[f"{run.name}_verdict"] = verdict
+            row[f"{run.name}_outcome"] = outcome
+            row[f"{run.name}_exact_match"] = (
+                "" if not outcome else "yes" if verdict == gold_label else "no"
             )
+            row[f"{run.name}_rationale"] = run.rationales.get(pair, "")
+        row["reason"] = ""
+        rows.append(row)
     return rows
 
 
@@ -337,7 +361,7 @@ def evaluate(
         },
         "runs": [score_run(run, gold, set(annotations)) for run in runs],
         "judge_agreement": judge_agreement(runs),
-        "disagreements": disagreements(runs, gold),
+        "judgments": judgments(runs, annotations, gold),
     }
 
 

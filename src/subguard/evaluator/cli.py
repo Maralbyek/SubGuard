@@ -50,8 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json-out", help="Write the metrics JSON here.")
     parser.add_argument("--markdown-out", help="Write the Markdown tables here.")
     parser.add_argument(
-        "--disagreements-out",
-        help="Write every false alarm and miss here (CSV with an empty 'reason' column).",
+        "--judgments-out",
+        help="Write every human and AI judgment per pair, agreed or not (CSV, empty 'reason' column).",
     )
     args = parser.parse_args(argv)
 
@@ -73,15 +73,13 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.markdown_out:
         Path(args.markdown_out).write_text(markdown + "\n", encoding="utf-8")
-    if args.disagreements_out:
-        fields = [
-            "run", "flow_url", "requirement_code", "humans_said", "subguard_said",
-            "type", "subguard_rationale", "reason",
-        ]
-        with open(args.disagreements_out, "w", newline="", encoding="utf-8-sig") as handle:
+    if args.judgments_out:
+        rows = result["judgments"]
+        fields = list(rows[0]) if rows else ["flow_url", "requirement_code", "reason"]
+        with open(args.judgments_out, "w", newline="", encoding="utf-8-sig") as handle:
             writer = csv.DictWriter(handle, fieldnames=fields)
             writer.writeheader()
-            writer.writerows(result["disagreements"])
+            writer.writerows(rows)
     print(markdown)
     return 0
 

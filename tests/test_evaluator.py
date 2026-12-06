@@ -186,22 +186,32 @@ def test_cli_writes_json_and_markdown(tmp_path, capsys):
     assert main(["--run", f"on={tmp_path / 'missing'}", "--annotations", str(annotations)]) == 2
 
 
-def test_disagreements_list_false_alarms_and_misses(tmp_path):
-    findings = tmp_path / "run"
-    _finding(findings, "1", URL_A, "T2-01", "PARTIAL")  # gold MET -> false alarm
-    _finding(findings, "2", URL_B, "T2-01", "MET")  # gold NOT_MET -> miss
-    _finding(findings, "3", URL_A, "T1-01", "NOT_MET")  # gold PARTIAL -> agree (both problems)
+def test_judgments_keep_every_pair_agreed_or_not(tmp_path):
+    claude, second = tmp_path / "claude", tmp_path / "gemini"
+    _finding(claude, "1", URL_A, "T2-01", "PARTIAL")  # gold MET -> false alarm
+    _finding(claude, "2", URL_B, "T2-01", "MET")  # gold NOT_MET -> miss
+    _finding(claude, "3", URL_A, "T1-01", "NOT_MET")  # gold PARTIAL -> good catch
+    _finding(second, "1", URL_A, "T2-01", "MET")  # correct (fine)
     rows = (
         _both(URL_A, "T2-01", "MET")
         + _both(URL_B, "T2-01", "NOT_MET")
         + _both(URL_A, "T1-01", "PARTIAL")
+        + _both(URL_B, "T1-01", "N/A")
     )
     result = evaluate(
-        [load_findings("claude", findings)], load_annotations(_annotations(tmp_path, rows))
+        [load_findings("claude", claude), load_findings("gemini", second)],
+        load_annotations(_annotations(tmp_path, rows)),
     )
-    kinds = {(d["flow_url"], d["type"]) for d in result["disagreements"]}
-    assert kinds == {(URL_A, "false alarm"), (URL_B, "miss")}
-    assert all(d["subguard_rationale"] == "synthetic" and d["reason"] == "" for d in result["disagreements"])
+    table = {(r["flow_url"], r["requirement_code"]): r for r in result["judgments"]}
+    assert len(table) == 4  # every annotated pair is kept, agreed or not
+    assert table[(URL_A, "T2-01")]["claude_outcome"] == "false alarm"
+    assert table[(URL_A, "T2-01")]["gemini_outcome"] == "correct (fine)"
+    assert table[(URL_B, "T2-01")]["claude_outcome"] == "miss"
+    assert table[(URL_A, "T1-01")]["claude_outcome"] == "good catch"
+    assert table[(URL_A, "T1-01")]["claude_exact_match"] == "no"
+    assert table[(URL_B, "T1-01")]["status"] == "excluded (N/A)"
+    assert table[(URL_A, "T2-01")]["label_Khalid"] == "MET"
+    assert all(r["reason"] == "" for r in result["judgments"])
 
 
 def test_judge_agreement_between_two_models(tmp_path):
@@ -220,11 +230,11 @@ def test_judge_agreement_between_two_models(tmp_path):
     assert "## Judge vs judge" in to_markdown(result)
 
 
-def test_cli_writes_disagreements_csv(tmp_path):
+def test_cli_writes_judgments_csv(tmp_path):
     findings = tmp_path / "run"
     _finding(findings, "1", URL_A, "T1-01", "MET")
     annotations = _annotations(tmp_path, _both(URL_A, "T1-01", "NOT_MET"))
-    out = tmp_path / "d.csv"
-    assert main(["--run", f"on={findings}", "--annotations", str(annotations), "--disagreements-out", str(out)]) == 0
+    out = tmp_path / "j.csv"
+    assert main(["--run", f"on={findings}", "--annotations", str(annotations), "--judgments-out", str(out)]) == 0
     text = out.read_text(encoding="utf-8-sig")
     assert text.splitlines()[0].endswith(",reason") and ",miss," in text
