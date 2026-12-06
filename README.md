@@ -20,8 +20,12 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
 - **Classifier/retriever (baseline):** a keyword-based public landing-page
   classifier and local TF-IDF clause retriever are implemented. They are
   prototypes, not validated legal or statistical classifiers.
-- **Not implemented yet:** database persistence, remediation generator,
-  report generator, and offline evaluator.
+- **BLD-12:** offline evaluator (`subguard-evaluate`). Scores stored finding
+  JSON files against two annotators' labels without re-running the pipeline:
+  P/R/F1 overall, per tier and per requirement; 3x3 confusion matrix; Cohen's
+  kappa from pre-discussion labels. See "Offline evaluation" below.
+- **Not implemented yet:** database persistence, remediation generator and
+  report generator.
 
 ## Repository layout
 
@@ -35,7 +39,7 @@ src/subguard/
   judge/                      Prompt and finding helpers; no API call yet
   remediation/                Reserved for remediation generation
   reporting/                  Reserved for compliance reports
-evaluator/                    Reserved for the offline evaluator
+  evaluator/                  Offline evaluator (BLD-12)
 tests/                        Automated tests
 ```
 
@@ -176,3 +180,32 @@ py -m pytest
 
 The system is designed for a compliance indication against Malaysian consumer
 law only. Capture only public-facing pages and use test or disposable data.
+
+## Offline evaluation (BLD-12)
+
+Scoring rules agreed 15 Nov 2026: positive = `NOT_MET` or `PARTIAL`; pairs
+whose gold label is `N/A` or `NC` are excluded and counted; annotator
+disagreements with no adjudicated label are unresolved, excluded and counted
+(flagged for the supervisor above 5% of scored pairs); kappa uses the
+pre-discussion labels over `MET` / `PARTIAL` / `NOT_MET`.
+
+Inputs:
+
+- one folder of finding JSON files per pipeline run (as written by
+  `subguard.judge.save_finding`); repeat `--run` to compare screenshots on/off;
+- `annotations.csv` with `flow_url, requirement_code, annotator, label`
+  (exactly two annotators, labels made before discussion);
+- optional `adjudications.csv` with `flow_url, requirement_code, label`.
+
+```powershell
+subguard-evaluate `
+  --run screenshots-on=out/run-on `
+  --run screenshots-off=out/run-off `
+  --annotations data/annotations.csv `
+  --adjudications data/adjudications.csv `
+  --json-out out/evaluation.json `
+  --markdown-out out/evaluation.md
+```
+
+The JSON matches `evaluation_run.metrics`; the Markdown holds the Chapter 4
+tables.
