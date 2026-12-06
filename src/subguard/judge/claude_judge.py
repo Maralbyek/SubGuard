@@ -170,7 +170,7 @@ class ClaudeJudge:
         model: str = DEV_MODEL,
         screenshots_on: bool = True,
         client: Any | None = None,
-        max_tokens: int = 1200,
+        max_tokens: int = 4096,
     ) -> None:
         if client is None:
             api_key = os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("LLM_API_KEY")
@@ -181,6 +181,7 @@ class ClaudeJudge:
         self.run = RunRecord(model=model, screenshots_on=screenshots_on)
         self.max_tokens = max_tokens
         self._evidence_cache: dict[str, list[dict[str, Any]]] = {}
+        self.last_raw_answers: list[str] = []
 
     def _evidence_blocks(self, flow: CapturedFlow) -> list[dict[str, Any]]:
         key = flow.output_dir
@@ -211,6 +212,7 @@ class ClaudeJudge:
         ]
         messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
         last_error: JudgeResponseError | None = None
+        self.last_raw_answers = []
         for _attempt in range(2):  # one retry if the answer breaks the contract
             response = self.client.messages.create(
                 model=self.run.model, max_tokens=self.max_tokens, messages=messages
@@ -219,6 +221,20 @@ class ClaudeJudge:
             text = "".join(
                 getattr(block, "text", "") for block in response.content
             )
+            self.last_raw_answers.append(text)
+            if getattr(response, "stop_reason", None) == "max_tokens":
+                last_error = JudgeResponseError(
+                    f"Answer cut off at max_tokens={self.max_tokens}."
+                )
+                messages = messages + [
+                    {"role": "assistant", "content": text},
+                    {
+                        "role": "user",
+                        "content": "Your answer was cut off. Return only the JSON object, "
+                        "with a rationale of at most 80 words.",
+                    },
+                ]
+                continue
             try:
                 return parse_judge_answer(
                     extract_json_object(text), screen_count=len(flow.screens)

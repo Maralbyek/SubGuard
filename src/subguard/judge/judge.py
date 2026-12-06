@@ -110,7 +110,8 @@ JUDGE_INSTRUCTIONS = (
     "an object containing screen_order, description, tag_name, selector_xpath, "
     "text_content, and attributes), and remediation_text (string or null). For "
     "NOT_MET or PARTIAL, identify the specific evidenced page element and give "
-    "a practical remediation."
+    "a practical remediation. Keep the rationale under 80 words. Output the JSON "
+    "object only: no headings, no markdown, no text before or after it."
 )
 
 

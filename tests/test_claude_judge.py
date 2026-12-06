@@ -45,7 +45,9 @@ class FakeClient:
     def create(self, **kwargs):
         self.calls.append(kwargs)
         text = self.answers.pop(0)
+        stop = "max_tokens" if text == "CUT" else "end_turn"
         return SimpleNamespace(
+            stop_reason=stop,
             content=[SimpleNamespace(type="text", text=text)],
             usage=SimpleNamespace(input_tokens=100, output_tokens=50,
                                   cache_creation_input_tokens=900, cache_read_input_tokens=0),
@@ -178,3 +180,13 @@ def test_http_client_builds_messages_request(monkeypatch):
     assert seen["headers"]["x-api-key"] == "test-key"
     assert seen["body"]["model"] == "m"
     assert response.content[0].text == "{}" and response.usage.output_tokens == 2
+
+
+def test_cut_off_answer_is_retried_and_saved(tmp_path):
+    capture = _capture(tmp_path / "06-cut-signup")
+    out = tmp_path / "out"
+    client = FakeClient(["CUT", json.dumps(GOOD), "CUT", "CUT"])
+    code = main(["--capture", str(capture), "--out", str(out), "--only", "T2-01,T2-02"], client=client)
+    assert code == 1  # T2-01 saved after retry, T2-02 cut off twice
+    assert (out / "06-cut-signup__T2-01.json").exists()
+    assert "CUT" in (out / "rejected" / "06-cut-signup__T2-02.txt").read_text(encoding="utf-8")

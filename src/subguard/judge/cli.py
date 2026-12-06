@@ -83,7 +83,12 @@ def main(argv: list[str] | None = None, *, client=None) -> int:
             finding = judge.judge(flow, clause_for_requirement(retriever, req))
         except JudgeResponseError as error:
             failures += 1
-            print(f"[REJECTED] {name} {code}: {error}")
+            rejected = out / "rejected"
+            rejected.mkdir(exist_ok=True)
+            (rejected / f"{name}__{code}.txt").write_text(
+                "\n\n----- next attempt -----\n\n".join(judge.last_raw_answers), encoding="utf-8"
+            )
+            print(f"[REJECTED] {name} {code}: {error} (raw answer in {rejected})")
             continue
         save_finding(finding, out / f"{name}__{code}.json", flow_url=flow.source_url, requirement_code=code)
         print(f"[{finding.verdict}] {name} {code} ({finding.confidence_score:.0%})")
