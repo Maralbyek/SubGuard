@@ -85,7 +85,8 @@ TARGETS: list[tuple[str, str, str, str, list[str], str | None, str]] = [
      "the official FAQ PDF (Q77, Q84) cannot go through FlowCapturer."),
     # 6 sooka
     ("06-sooka-signup", "sooka", "sign-up",
-     "https://sooka.my/plans", [], "text=Monthly Price", "JavaScript page; waits for plan cards."),
+     "https://sooka.my/plans", [], "text=Buy >> visible=true",
+     "JavaScript page; plan cards are images (prices not in DOM text), so wait for the Buy buttons."),
     ("06-sooka-cancel", "sooka", "cancellation",
      "https://support.sooka.my/hc/en-us/articles/360004068815-How-do-I-change-OR-cancel-my-subscription",
      [], None, ""),
