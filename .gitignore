@@ -12,6 +12,7 @@ __pycache__/
 venv/
 
 captures/
+out/
 *.db
 *.sqlite
 *.sqlite3
