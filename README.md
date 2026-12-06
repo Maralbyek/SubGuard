@@ -204,8 +204,17 @@ subguard-evaluate `
   --annotations data/annotations.csv `
   --adjudications data/adjudications.csv `
   --json-out out/evaluation.json `
-  --markdown-out out/evaluation.md
+  --markdown-out out/evaluation.md `
+  --disagreements-out out/disagreements.csv
 ```
 
 The JSON matches `evaluation_run.metrics`; the Markdown holds the Chapter 4
 tables.
+
+- **Second AI judge:** add its findings folder as another `--run` (for
+  example `--run gemini=out/run-gemini`). Each run is scored against the
+  annotators, and the "Judge vs judge" table gives Cohen's kappa between every
+  two runs on the pairs both judged.
+- **Error analysis:** `disagreements.csv` lists every false alarm and miss with
+  the judge's rationale and an empty `reason` column for the annotators to
+  fill in after the run.

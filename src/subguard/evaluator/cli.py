@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from pathlib import Path
@@ -48,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--json-out", help="Write the metrics JSON here.")
     parser.add_argument("--markdown-out", help="Write the Markdown tables here.")
+    parser.add_argument(
+        "--disagreements-out",
+        help="Write every false alarm and miss here (CSV with an empty 'reason' column).",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -68,6 +73,15 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.markdown_out:
         Path(args.markdown_out).write_text(markdown + "\n", encoding="utf-8")
+    if args.disagreements_out:
+        fields = [
+            "run", "flow_url", "requirement_code", "humans_said", "subguard_said",
+            "type", "subguard_rationale", "reason",
+        ]
+        with open(args.disagreements_out, "w", newline="", encoding="utf-8-sig") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(result["disagreements"])
     print(markdown)
     return 0
 

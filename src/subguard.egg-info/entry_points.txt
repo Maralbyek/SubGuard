@@ -1,0 +1,3 @@
+[console_scripts]
+subguard-capture = subguard.flow_capture.cli:main
+subguard-evaluate = subguard.evaluator.cli:main

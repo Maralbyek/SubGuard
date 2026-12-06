@@ -184,3 +184,47 @@ def test_cli_writes_json_and_markdown(tmp_path, capsys):
     assert json.loads(out_json.read_text(encoding="utf-8"))["runs"][0]["overall"]["f1"] == 1.0
     assert "| Overall | 1 | 0 | 0 |" in out_md.read_text(encoding="utf-8")
     assert main(["--run", f"on={tmp_path / 'missing'}", "--annotations", str(annotations)]) == 2
+
+
+def test_disagreements_list_false_alarms_and_misses(tmp_path):
+    findings = tmp_path / "run"
+    _finding(findings, "1", URL_A, "T2-01", "PARTIAL")  # gold MET -> false alarm
+    _finding(findings, "2", URL_B, "T2-01", "MET")  # gold NOT_MET -> miss
+    _finding(findings, "3", URL_A, "T1-01", "NOT_MET")  # gold PARTIAL -> agree (both problems)
+    rows = (
+        _both(URL_A, "T2-01", "MET")
+        + _both(URL_B, "T2-01", "NOT_MET")
+        + _both(URL_A, "T1-01", "PARTIAL")
+    )
+    result = evaluate(
+        [load_findings("claude", findings)], load_annotations(_annotations(tmp_path, rows))
+    )
+    kinds = {(d["flow_url"], d["type"]) for d in result["disagreements"]}
+    assert kinds == {(URL_A, "false alarm"), (URL_B, "miss")}
+    assert all(d["subguard_rationale"] == "synthetic" and d["reason"] == "" for d in result["disagreements"])
+
+
+def test_judge_agreement_between_two_models(tmp_path):
+    claude, second = tmp_path / "claude", tmp_path / "second"
+    for i, (a, b) in enumerate([("MET", "MET"), ("NOT_MET", "NOT_MET"), ("PARTIAL", "MET"), ("PARTIAL", "PARTIAL")]):
+        _finding(claude, str(i), URL_A, f"T2-0{i}", a)
+        _finding(second, str(i), URL_A, f"T2-0{i}", b)
+    rows = [r for i in range(4) for r in _both(URL_A, f"T2-0{i}", "MET")]
+    result = evaluate(
+        [load_findings("claude", claude), load_findings("second-model", second)],
+        load_annotations(_annotations(tmp_path, rows)),
+    )
+    agreement = result["judge_agreement"][0]
+    assert agreement["runs"] == ["claude", "second-model"]
+    assert agreement["pairs"] == 4 and agreement["observed_agreement"] == 0.75
+    assert "## Judge vs judge" in to_markdown(result)
+
+
+def test_cli_writes_disagreements_csv(tmp_path):
+    findings = tmp_path / "run"
+    _finding(findings, "1", URL_A, "T1-01", "MET")
+    annotations = _annotations(tmp_path, _both(URL_A, "T1-01", "NOT_MET"))
+    out = tmp_path / "d.csv"
+    assert main(["--run", f"on={findings}", "--annotations", str(annotations), "--disagreements-out", str(out)]) == 0
+    text = out.read_text(encoding="utf-8-sig")
+    assert text.splitlines()[0].endswith(",reason") and ",miss," in text

@@ -18,7 +18,7 @@ from __future__ import annotations
 import csv
 import json
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
@@ -41,6 +41,7 @@ class RunFindings:
 
     name: str
     verdicts: dict[Pair, str]
+    rationales: dict[Pair, str] = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------- loading
@@ -61,6 +62,7 @@ def load_findings(name: str, findings_dir: str | Path) -> RunFindings:
     if not directory.is_dir():
         raise EvaluationInputError(f"Findings folder not found: {directory}")
     verdicts: dict[Pair, str] = {}
+    rationales: dict[Pair, str] = {}
     for path in sorted(directory.rglob("*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
         try:
@@ -71,9 +73,10 @@ def load_findings(name: str, findings_dir: str | Path) -> RunFindings:
         if pair in verdicts:
             raise EvaluationInputError(f"{path}: duplicate finding for {pair}.")
         verdicts[pair] = _norm_label(raw, allowed=VERDICTS, where=str(path))
+        rationales[pair] = str(record.get("rationale") or "")
     if not verdicts:
         raise EvaluationInputError(f"No finding JSON files in {directory}.")
-    return RunFindings(name=name, verdicts=verdicts)
+    return RunFindings(name=name, verdicts=verdicts, rationales=rationales)
 
 
 def _read_csv(path: str | Path, required: set[str]) -> list[dict[str, str]]:
@@ -149,6 +152,10 @@ def cohens_kappa(annotations: dict[Pair, dict[str, str]]) -> dict[str, object]:
         for pair_labels in annotations.values()
         if all(label in VERDICTS for label in pair_labels.values())
     ]
+    return _kappa(pairs)
+
+
+def _kappa(pairs: list[tuple[str, str]]) -> dict[str, object]:
     total = len(pairs)
     if total == 0:
         return {"kappa": None, "pairs": 0, "observed_agreement": None}
@@ -259,6 +266,45 @@ def score_run(
     }
 
 
+def disagreements(
+    runs: list[RunFindings], gold: dict[Pair, str]
+) -> list[dict[str, str]]:
+    """Every false alarm and miss, for error analysis; 'reason' is filled in by people."""
+    rows: list[dict[str, str]] = []
+    for run in runs:
+        for pair, gold_label in sorted(gold.items()):
+            predicted = run.verdicts.get(pair)
+            if gold_label not in VERDICTS or predicted is None:
+                continue
+            gold_pos, pred_pos = gold_label in POSITIVE, predicted in POSITIVE
+            if gold_pos == pred_pos:
+                continue
+            rows.append(
+                {
+                    "run": run.name,
+                    "flow_url": pair[0],
+                    "requirement_code": pair[1],
+                    "humans_said": gold_label,
+                    "subguard_said": predicted,
+                    "type": "false alarm" if pred_pos else "miss",
+                    "subguard_rationale": run.rationales.get(pair, ""),
+                    "reason": "",
+                }
+            )
+    return rows
+
+
+def judge_agreement(runs: list[RunFindings]) -> list[dict[str, object]]:
+    """Cohen's kappa between every two runs (e.g. Claude vs a second model)."""
+    result = []
+    for i, first in enumerate(runs):
+        for second in runs[i + 1 :]:
+            shared = sorted(set(first.verdicts) & set(second.verdicts))
+            stats = _kappa([(first.verdicts[p], second.verdicts[p]) for p in shared])
+            result.append({"runs": [first.name, second.name], **stats})
+    return result
+
+
 def evaluate(
     runs: list[RunFindings],
     annotations: dict[Pair, dict[str, str]],
@@ -290,6 +336,8 @@ def evaluate(
             "pairs": [list(pair) for pair in unresolved],
         },
         "runs": [score_run(run, gold, set(annotations)) for run in runs],
+        "judge_agreement": judge_agreement(runs),
+        "disagreements": disagreements(runs, gold),
     }
 
 
@@ -316,6 +364,14 @@ def to_markdown(result: dict[str, object]) -> str:
         + (" — over 5%, supervisor to rule." if unresolved["needs_supervisor_ruling"] else "."),
         "",
     ]
+    if result.get("judge_agreement"):
+        lines += ["## Judge vs judge", "", "| Runs | Shared pairs | Agreement | Kappa |", "|---|---|---|---|"]
+        for row in result["judge_agreement"]:
+            lines.append(
+                f"| {' vs '.join(row['runs'])} | {row['pairs']} | "
+                f"{_fmt(row['observed_agreement'])} | {_fmt(row['kappa'])} |"
+            )
+        lines.append("")
     for run in result["runs"]:
         excluded = run["excluded"]
         lines += [
