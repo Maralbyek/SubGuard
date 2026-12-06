@@ -18,8 +18,8 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
   one retry if an answer breaks the JSON contract. Clauses come from the
   requirement-to-clause map by direct lookup. CLI: `subguard-judge`.
 - **DAT-02 (initial mapping):** `data/requirement-clause-map.json` maps the
-  Draft 1.2 checklist rows to extracted clauses. T1-05 is excluded. Tier 1 is
-  conditional on the 2014 Order, whose Gazette text is not yet in the project;
+  Draft 1.2 checklist rows to extracted clauses. T1-05 is excluded. Tier 1
+  applicability depends on the prescribed service categories under the 2014 Order;
   ETT scope for single-vendor sites remains subject to supervisor review.
 - **Classifier/retriever (baseline):** a keyword-based public landing-page
   classifier and local TF-IDF clause retriever are implemented. They are
@@ -28,8 +28,10 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
   JSON files against two annotators' labels without re-running the pipeline:
   P/R/F1 overall, per tier and per requirement; 3x3 confusion matrix; Cohen's
   kappa from pre-discussion labels. See "Offline evaluation" below.
-- **Not implemented yet:** database persistence, remediation generator and
-  report generator.
+- **BLD-09:** one self-contained HTML report per flow from its finding JSON
+  files (`subguard-report`).
+- **BLD-10:** `subguard-pipeline` runs capture, Claude judge, then report.
+- **Not implemented yet:** database persistence.
 
 ## Repository layout
 
@@ -40,9 +42,8 @@ src/subguard/
   flow_capture/               Playwright flow capture implementation
   classifier/                  Public landing-page category baseline
   retriever/                   Requirement mapping and local TF-IDF search
-  judge/                      Prompt and finding helpers; no API call yet
-  remediation/                Reserved for remediation generation
-  reporting/                  Reserved for compliance reports
+  judge/                      Prompt, finding helpers, and Claude API judge
+  reporting/                  Per-flow HTML report generator
   evaluator/                  Offline evaluator (BLD-12)
 tests/                        Automated tests
 ```
@@ -58,8 +59,10 @@ py -m pip install -e ".[dev]"
 py -m playwright install chromium
 ```
 
-Copy `.env.example` to `.env` if local API configuration is needed. The current
-FlowCapturer does not call an LLM and does not require an API key.
+Copy `.env.example` to `.env`, then replace the placeholder
+`ANTHROPIC_API_KEY` with your own key from the Anthropic Console. Never share
+or commit `.env` or a real API key. The capture-only `subguard-capture`
+command does not need an API key; judging does.
 
 ## Capture one public flow
 
@@ -96,7 +99,7 @@ The current DAT-02 mapping is in
 source notes in [`docs/legal-clause-catalog.md`](docs/legal-clause-catalog.md).
 The mapping follows checklist Draft 1.2, excludes dropped row T1-05, and is
 not a legal opinion. Tier 1 remains conditional on the prescribed service
-categories; the 2014 Order Gazette text is still outstanding. Applicability
+categories under the 2014 Order. Applicability
 of the 2024 ETT Regulations to single-vendor supplier sites also remains open
 for supervisor review.
 
@@ -246,3 +249,30 @@ py -m subguard.judge.cli --capture captures/comparison-set/<flow> --out out/run-
 Findings are saved as `<flow-folder>__<requirement>.json`, the format the
 offline evaluator reads. `run.json` records the model, screenshots on/off and
 token usage (for the cost-per-flow test, EVL-04).
+
+## Generate a report (BLD-09)
+
+Create one standalone HTML report per flow from its saved findings:
+
+```powershell
+subguard-report --findings out/run-dev --out-dir out/reports
+```
+
+## Run the complete pipeline (BLD-10)
+
+The one-command pipeline captures the public flow, judges its applicable
+requirements with Haiku by default, and writes the HTML report:
+
+```powershell
+subguard-pipeline `
+  --url https://example.com/signup `
+  --flow-type sign-up `
+  --next-selector "button[type='submit']" `
+  --capture-dir captures/example-signup `
+  --findings-dir out/example-findings `
+  --reports-dir out/example-reports
+```
+
+Use only public pages and test data. API calls incur charges; test with Haiku
+and a limited set of requirements using `--only T2-01,T2-02`.
+For annotation decisions, see [`docs/annotation-guideline.md`](docs/annotation-guideline.md).

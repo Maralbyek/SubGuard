@@ -21,6 +21,8 @@ dev = [
 subguard-capture = "subguard.flow_capture.cli:main"
 subguard-evaluate = "subguard.evaluator.cli:main"
 subguard-judge = "subguard.judge.cli:main"
+subguard-report = "subguard.reporting.cli:main"
+subguard-pipeline = "subguard.pipeline:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
