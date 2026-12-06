@@ -64,6 +64,8 @@ def load_findings(name: str, findings_dir: str | Path) -> RunFindings:
     verdicts: dict[Pair, str] = {}
     rationales: dict[Pair, str] = {}
     for path in sorted(directory.rglob("*.json")):
+        if path.name == "run.json":  # run record written by subguard-judge
+            continue
         record = json.loads(path.read_text(encoding="utf-8"))
         try:
             pair = (record["flow_url"].strip(), record["requirement_code"].strip())

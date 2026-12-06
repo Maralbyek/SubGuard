@@ -238,3 +238,10 @@ def test_cli_writes_judgments_csv(tmp_path):
     assert main(["--run", f"on={findings}", "--annotations", str(annotations), "--judgments-out", str(out)]) == 0
     text = out.read_text(encoding="utf-8-sig")
     assert text.splitlines()[0].endswith(",reason") and ",miss," in text
+
+
+def test_run_record_file_is_ignored(tmp_path):
+    findings = tmp_path / "run"
+    _finding(findings, "1", URL_A, "T1-01", "MET")
+    (findings / "run.json").write_text('{"model": "x"}', encoding="utf-8")
+    assert len(load_findings("on", findings).verdicts) == 1
