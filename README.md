@@ -11,8 +11,12 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
   the standalone offline-evaluation summary table.
 - **BLD-04:** `FlowCapturer`, which captures an ordered public flow with the DOM,
   visible text, and a screenshot for each screen.
-- **BLD-05 (API-free portion):** judge prompt construction and response parsing
-  are implemented; the Anthropic API call and database connection are not.
+- **BLD-07:** `ClaudeJudge` calls Claude once per (flow, requirement) and
+  returns verdict, confidence, responsible page element and, for NOT_MET /
+  PARTIAL, the remediation (RemediationGenerator merged into the judge,
+  6 Dec 2026). Evidence goes first and is prompt-cached; screenshots on/off;
+  one retry if an answer breaks the JSON contract. Clauses come from the
+  requirement-to-clause map by direct lookup. CLI: `subguard-judge`.
 - **DAT-02 (initial mapping):** `data/requirement-clause-map.json` maps the
   Draft 1.2 checklist rows to extracted clauses. T1-05 is excluded. Tier 1 is
   conditional on the 2014 Order, whose Gazette text is not yet in the project;
@@ -176,3 +180,24 @@ py -m pytest
 
 The system is designed for a compliance indication against Malaysian consumer
 law only. Capture only public-facing pages and use test or disposable data.
+
+## Judge saved captures with Claude (BLD-07)
+
+Put your own key in `.env` (copy `.env.example`; never commit it):
+
+```text
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+```powershell
+# list the calls first (free)
+py -m subguard.judge.cli --capture captures/comparison-set/06-sooka-signup --out out/run-dev --dry-run
+# development run: Haiku, screenshots on, a few requirements
+py -m subguard.judge.cli --capture captures/comparison-set/06-sooka-signup --out out/run-dev --only T2-01,T2-02
+# evaluation run: Sonnet only (DEC-04)
+py -m subguard.judge.cli --capture captures/comparison-set/<flow> --out out/run-on --model claude-sonnet-5-5
+```
+
+Findings are saved as `<flow-folder>__<requirement>.json`, the format the
+offline evaluator reads. `run.json` records the model, screenshots on/off and
+token usage (for the cost-per-flow test, EVL-04).

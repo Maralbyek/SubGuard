@@ -12,6 +12,7 @@ __pycache__/
 venv/
 
 captures/
+out/
 *.db
 *.sqlite
 *.sqlite3
@@ -20,3 +21,4 @@ captures/
 .vscode/*
 !.vscode/settings.json
 
+*.egg-info/
