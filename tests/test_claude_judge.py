@@ -145,3 +145,36 @@ def test_cli_writes_findings_and_run_record(tmp_path):
     record = json.loads((out / "run.json").read_text(encoding="utf-8"))
     assert record["model"] == "claude-haiku-5-5" and record["screenshots_on"] is True
     assert record["usage"]["calls"] == 2
+
+
+def test_http_client_builds_messages_request(monkeypatch):
+    from subguard.judge import claude_judge
+
+    seen = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return json.dumps({
+                "content": [{"type": "text", "text": "{}"}],
+                "usage": {"input_tokens": 1, "output_tokens": 2},
+            }).encode()
+
+    def fake_urlopen(request, timeout):
+        seen["url"] = request.full_url
+        seen["headers"] = {k.lower(): v for k, v in request.header_items()}
+        seen["body"] = json.loads(request.data)
+        return FakeResponse()
+
+    monkeypatch.setattr(claude_judge.urllib.request, "urlopen", fake_urlopen)
+    client = claude_judge.HttpClaudeClient("test-key")
+    response = client.messages.create(model="m", max_tokens=5, messages=[])
+    assert seen["url"].endswith("/v1/messages")
+    assert seen["headers"]["x-api-key"] == "test-key"
+    assert seen["body"]["model"] == "m"
+    assert response.content[0].text == "{}" and response.usage.output_tokens == 2

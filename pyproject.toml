@@ -9,7 +9,6 @@ description = "Public subscription-flow capture for SubGuard"
 requires-python = ">=3.10"
 dependencies = [
     "playwright>=1.40,<2",
-    "anthropic>=0.40",
     "pillow>=10",
 ]
 

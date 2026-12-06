@@ -17,6 +17,8 @@ import io
 import json
 import os
 import re
+import urllib.error
+import urllib.request
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -42,6 +44,49 @@ MAX_TILES_PER_FLOW = 12  # cost guard
 
 class MessagesClient(Protocol):
     def create(self, **kwargs: Any) -> Any: ...
+
+
+def _to_namespace(value: Any) -> Any:
+    from types import SimpleNamespace
+
+    if isinstance(value, dict):
+        return SimpleNamespace(**{k: _to_namespace(v) for k, v in value.items()})
+    if isinstance(value, list):
+        return [_to_namespace(v) for v in value]
+    return value
+
+
+class HttpClaudeClient:
+    """Minimal Messages API client on the standard library.
+
+    Used instead of the anthropic SDK because Windows Smart App Control blocks
+    one of the SDK's compiled dependencies (jiter) on some laptops.
+    """
+
+    URL = "https://api.anthropic.com/v1/messages"
+
+    def __init__(self, api_key: str, *, timeout: float = 120.0) -> None:
+        self.api_key = api_key
+        self.timeout = timeout
+        self.messages = self
+
+    def create(self, **kwargs: Any) -> Any:
+        request = urllib.request.Request(
+            self.URL,
+            data=json.dumps(kwargs).encode("utf-8"),
+            headers={
+                "x-api-key": self.api_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                return _to_namespace(json.loads(response.read().decode("utf-8")))
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", "replace")[:500]
+            raise RuntimeError(f"Claude API error {error.code}: {detail}") from error
 
 
 @dataclass
@@ -128,12 +173,10 @@ class ClaudeJudge:
         max_tokens: int = 1200,
     ) -> None:
         if client is None:
-            import anthropic
-
             api_key = os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("LLM_API_KEY")
             if not api_key:
                 raise RuntimeError("Set ANTHROPIC_API_KEY (or LLM_API_KEY) in .env first.")
-            client = anthropic.Anthropic(api_key=api_key)
+            client = HttpClaudeClient(api_key)
         self.client = client
         self.run = RunRecord(model=model, screenshots_on=screenshots_on)
         self.max_tokens = max_tokens
