@@ -1,27 +1,20 @@
-# Annotation guideline
+# Annotation guideline: where it lives
 
-Use the checklist requirement and captured evidence, not the judge's verdict, to
-label each flow. Assign one label per flow and requirement:
+The annotation guideline is kept in one place only: the team FYP folder on
+Google Drive (`2026-12-10-subguard-annotation-guideline-v0.8.md`; frozen as
+v1.0 after the Viu calibration). This file used to hold an earlier short
+version; it now only points there, so there is never a second copy to drift.
 
-- `MET`: the captured evidence clearly meets the requirement.
-- `NOT_MET`: the evidence clearly shows the requirement is not met.
-- `PARTIAL`: some relevant information or functionality is present, but a
-  required part is missing or incomplete.
-- `N/A`: the requirement does not apply to this flow.
-- `NC`: the flow could not be captured or there is not enough usable evidence
-  to assess it.
+What the code relies on from it:
 
-## T2-01: full price, including tax
-
-The full price must be shown before payment, including applicable taxes and
-other charges. If a plan card shows a base price and a nearby or footnoted
-disclosure clearly states the applicable tax rate, but does not show the
-tax-inclusive total, label it `PARTIAL`: the base price and tax information
-are disclosed, but the complete payable price is not displayed. For example,
-if a Sooka card shows RM29.60 and a footnote says prices exclude 8% tax, use
-`PARTIAL`, not `NOT_MET`.
-
-Use `NOT_MET` when the required price or applicable tax/charge information is
-absent or misleading. Use `MET` when the full applicable price, including tax,
-is clearly disclosed before payment. Do not calculate an undisplayed total and
-treat it as though the page showed it.
+- Labels: `MET`, `NOT_MET`, `PARTIAL`, `N/A`, and `NC` (not captured, label left blank).
+- One flow per business: every captured page of that business
+  (`data/evaluation-bundles.json`, `flow_id` column).
+- Sheet columns (§9): `flow_id | business | tier_call | row_id | label |
+  not_captured | screen_no | element_or_quote | notes | annotator | date`;
+  `subguard-annotations` converts and checks the two sheets.
+- Scoring (§8 step 6, §10): positive = `NOT_MET` or `PARTIAL`; both-NC pairs
+  excluded; all-labels and binary kappa from labels made before discussion.
+- T2-01: base price with a tax-excluded note and no total = `PARTIAL`.
+  T1-03: a charge within any one s.17(2) limit is allowed.
+- Viu is the practice flow: calibration only, never scored.

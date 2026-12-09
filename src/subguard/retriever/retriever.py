@@ -1,11 +1,14 @@
-"""Local TF-IDF vector search over the curated requirement/clause catalog."""
+"""Direct lookup of each requirement's governing clauses in the requirement-to-clause map.
+
+Design change agreed 6 Dec 2026 (Ch3 "Changes from the Project 1 design"):
+each requirement is already linked to its clause(s), so the Retriever reads them
+from the map; a similarity search would add nothing and could return a clause
+from the wrong tier. The unused TF-IDF search was removed on 10 Dec 2026.
+"""
 
 from __future__ import annotations
 
 import json
-import math
-import re
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -15,7 +18,7 @@ DEFAULT_CATALOG = Path(__file__).parents[3] / "data" / "requirement-clause-map.j
 
 @dataclass(frozen=True)
 class RetrievedClause:
-    """A clause record with the score from lexical-vector search."""
+    """A governing clause returned for a requirement (similarity is 1.0: a direct match)."""
 
     clause_id: str
     source: str
@@ -25,12 +28,9 @@ class RetrievedClause:
     requirement_codes: tuple[str, ...]
 
 
-def _tokens(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.casefold())
-
 
 class Retriever:
-    """Retrieve mapped clauses directly or rank the local corpus by TF-IDF cosine."""
+    """Retrieve each requirement's mapped clauses from the catalog."""
 
     def __init__(self, catalog_path: str | Path = DEFAULT_CATALOG) -> None:
         self.catalog_path = Path(catalog_path)
@@ -66,47 +66,6 @@ class Retriever:
                         f"Requirement {code} references unknown clause {clause_id}."
                     )
 
-        self._vectors = {
-            clause_id: Counter(
-                _tokens(
-                    " ".join(
-                        (
-                            clause.get("section_reference", ""),
-                            clause.get("clause_text", ""),
-                        )
-                    )
-                )
-            )
-            for clause_id, clause in self._clauses.items()
-        }
-        document_frequency: Counter[str] = Counter()
-        for vector in self._vectors.values():
-            document_frequency.update(vector.keys())
-        self._idf = {
-            token: math.log((1 + len(self._vectors)) / (1 + frequency)) + 1
-            for token, frequency in document_frequency.items()
-        }
-        self._weighted_vectors = {
-            clause_id: self._weight(vector)
-            for clause_id, vector in self._vectors.items()
-        }
-
-    def _weight(self, counts: Counter[str]) -> dict[str, float]:
-        return {
-            token: count * self._idf[token]
-            for token, count in counts.items()
-            if token in self._idf
-        }
-
-    @staticmethod
-    def _cosine(left: dict[str, float], right: dict[str, float]) -> float:
-        left_norm = math.sqrt(sum(value * value for value in left.values()))
-        right_norm = math.sqrt(sum(value * value for value in right.values()))
-        if not left_norm or not right_norm:
-            return 0.0
-        dot = sum(value * right.get(token, 0.0) for token, value in left.items())
-        return dot / (left_norm * right_norm)
-
     def retrieve_for_requirement(self, requirement_code: str) -> tuple[RetrievedClause, ...]:
         """Return the manually curated governing clauses for a checklist row."""
         try:
@@ -116,27 +75,6 @@ class Retriever:
         return tuple(
             self._as_result(self._clauses[clause_id], similarity=1.0)
             for clause_id in requirement["clause_ids"]
-        )
-
-    def search(self, query: str, *, limit: int = 5) -> tuple[RetrievedClause, ...]:
-        """Rank clauses with sparse TF-IDF vectors and cosine similarity."""
-        if limit < 1:
-            raise ValueError("limit must be at least 1.")
-        query_vector = self._weight(Counter(_tokens(query)))
-        ranked = sorted(
-            (
-                (
-                    self._cosine(query_vector, vector),
-                    clause_id,
-                )
-                for clause_id, vector in self._weighted_vectors.items()
-                if self._cosine(query_vector, vector) > 0
-            ),
-            key=lambda result: (-result[0], result[1]),
-        )
-        return tuple(
-            self._as_result(self._clauses[clause_id], similarity=score)
-            for score, clause_id in ranked[:limit]
         )
 
     @staticmethod

@@ -13,8 +13,12 @@ manifest.json). If a target folder already exists from an earlier run, it is
 moved to captures/comparison-set/_previous/<id>-<timestamp>/ first, so old
 screens never mix with new ones and nothing is deleted.
 A failed target does not stop the others; every outcome is
-appended to captures/comparison-set/capture-log.csv. Open each screenshot
-afterwards and check it shows the expected page, not an error or a bot check.
+appended to captures/comparison-set/capture-log.csv:
+  OK       every screen captured and none looks like an error page
+  SUSPECT  captured, but a screen looks like a bot check or error page: open it
+  PARTIAL  stopped part-way; the screens already taken are kept (manifest complete: false)
+  FAILED   nothing captured
+Open each screenshot afterwards anyway and check it shows the expected page.
 """
 
 from __future__ import annotations
@@ -27,7 +31,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from subguard.flow_capture.capturer import FlowCapturer
+from subguard.flow_capture.capturer import FlowCapturer, PartialCaptureError
 
 OUT_ROOT = Path("captures/comparison-set")
 
@@ -107,11 +111,20 @@ TARGETS: list[tuple[str, str, str, str, list[str], str | None, str]] = [
      "https://www.netflix.com/my/", [], None, "Sign-up only."),
     ("10-spotify-signup", "Spotify Malaysia", "sign-up",
      "https://www.spotify.com/my-en/premium/", [], None, "Sign-up only."),
-    # Practice flow (annotator calibration only, not scored). Links not yet opened and checked.
+    # Practice flow (annotator calibration only, not scored).
+    # 10 Dec: the 6 Dec Viu capture was the homepage only (no plan page), so 11 of 16
+    # rows were NC. Added the Premium plan page and the Malaysian Terms and Conditions,
+    # using the URL pattern Viu uses for its other countries; confirm both screenshots.
     ("P-viu-signup", "Viu (practice)", "sign-up",
-     "https://www.viu.com/ott/my/en/", [], None, "Practice only. Check the page before relying on it."),
+     "https://www.viu.com/ott/my/en/", [], None, "Practice only. Homepage."),
+    ("P-viu-premium", "Viu (practice)", "sign-up",
+     "https://www.viu.com/ott/my/en/premium", [], None,
+     "Practice only. Premium plan and price page; check the screenshot shows the plans."),
     ("P-viu-cancel-terms", "Viu (practice)", "cancellation",
      "https://www.viu.com/ott/my/en/all/terms", [], None, "Practice only. Check the page before relying on it."),
+    ("P-viu-terms-conditions", "Viu (practice)", "cancellation",
+     "https://www.viu.com/ott/my/en/copyright-statement/terms-and-conditions", [], None,
+     "Practice only. Subscription terms (renewal, cancellation, refunds)."),
 ]
 
 
@@ -129,7 +142,7 @@ def main() -> int:
         return 1
 
     if args.dry_run:
-        for target_id, service, flow_type, url, nexts, ready, note in targets:
+        for target_id, _service, flow_type, url, *_rest in targets:
             print(f"{target_id:36} {flow_type:12} {url}")
         return 0
 
@@ -153,7 +166,15 @@ def main() -> int:
                 flow = FlowCapturer(out_dir, headless=not args.headed).capture(
                     url, flow_type, nexts, ready_selector=ready
                 )
-                status, screens, detail = "OK", len(flow.screens), str(out_dir)
+                screens = len(flow.screens)
+                if flow.warnings:
+                    failures += 1
+                    status, detail = "SUSPECT", "; ".join(flow.warnings)[:300]
+                else:
+                    status, detail = "OK", str(out_dir)
+            except PartialCaptureError as error:
+                failures += 1
+                status, screens, detail = "PARTIAL", len(error.flow.screens), str(error)[:300]
             except Exception as error:  # keep going; record the failure
                 failures += 1
                 status, screens = "FAILED", 0
@@ -164,7 +185,7 @@ def main() -> int:
             print(f"[{status}] {target_id} ({screens} screen(s)) {detail if status != 'OK' else ''}")
             time.sleep(args.pause)
 
-    print(f"\nDone: {len(targets) - failures} OK, {failures} failed. Log: {log_path}")
+    print(f"\nDone: {len(targets) - failures} OK, {failures} need a look. Log: {log_path}")
     return 0 if failures == 0 else 2
 
 

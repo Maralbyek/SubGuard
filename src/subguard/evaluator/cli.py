@@ -14,6 +14,7 @@ from subguard.evaluator.evaluator import (
     load_adjudications,
     load_annotations,
     load_findings,
+    load_tier_calls,
     to_markdown,
 )
 
@@ -47,6 +48,10 @@ def main(argv: list[str] | None = None) -> int:
         "--adjudications",
         help="Optional CSV: flow_url, requirement_code, label (agreed after discussion).",
     )
+    parser.add_argument(
+        "--tier-calls",
+        help="Optional CSV: flow_id, tier_call (settled). Scores the classifier from each run's run.json.",
+    )
     parser.add_argument("--json-out", help="Write the metrics JSON here.")
     parser.add_argument("--markdown-out", help="Write the Markdown tables here.")
     parser.add_argument(
@@ -57,10 +62,17 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         runs = [load_findings(name, folder) for name, folder in args.run]
+        records = {}
+        for name, folder in args.run:
+            record_path = Path(folder) / "run.json"
+            if record_path.exists():
+                records[name] = json.loads(record_path.read_text(encoding="utf-8"))
         result = evaluate(
             runs,
             load_annotations(args.annotations),
             load_adjudications(args.adjudications),
+            tier_calls=load_tier_calls(args.tier_calls),
+            run_records=records,
         )
     except EvaluationInputError as error:
         print(f"error: {error}", file=sys.stderr)

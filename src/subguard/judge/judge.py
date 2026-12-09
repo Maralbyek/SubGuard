@@ -68,20 +68,39 @@ class JudgeResponseError(ValueError):
     """Raised when a judge response does not match the required JSON contract."""
 
 
+def _locate(recorded: str, folder: Path) -> str:
+    """Use the recorded path if it exists; otherwise find the file next to the manifest.
+
+    Manifests record paths relative to where the capture ran, so a capture
+    folder that was zipped and unpacked elsewhere still loads.
+    """
+    path = Path(recorded)
+    if path.exists():
+        return recorded
+    parts = path.parts
+    for index, part in enumerate(parts):
+        if part.startswith("screen-"):
+            candidate = folder.joinpath(*parts[index:])
+            if candidate.exists():
+                return str(candidate)
+    return recorded
+
+
 def load_captured_flow(manifest_path: str | Path) -> CapturedFlow:
     """Load a flow-capture manifest so a saved capture can be judged later."""
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     if not isinstance(manifest, dict):
         raise ValueError("Capture manifest must contain a JSON object.")
 
+    folder = Path(manifest_path).parent
     try:
         screens = tuple(
             CapturedScreen(
                 order=screen["order"],
                 url=screen["url"],
-                dom_path=screen["dom_path"],
-                visible_text_path=screen["visible_text_path"],
-                screenshot_path=screen["screenshot_path"],
+                dom_path=_locate(screen["dom_path"], folder),
+                visible_text_path=_locate(screen["visible_text_path"], folder),
+                screenshot_path=_locate(screen["screenshot_path"], folder),
             )
             for screen in manifest["screens"]
         )

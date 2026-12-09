@@ -44,8 +44,9 @@ def _read_findings(findings_dir: str | Path) -> dict[str, list[dict[str, Any]]]:
         if not isinstance(finding, dict) or finding.get("verdict") not in _VERDICTS:
             raise ReportInputError(f"{path}: finding.verdict must be MET, NOT_MET, or PARTIAL.")
         parts = urlsplit(flow_url)
-        if parts.scheme not in {"http", "https"} or not parts.netloc:
-            raise ReportInputError(f"{path}: flow_url must be an HTTP(S) URL.")
+        is_bundle = flow_url.startswith("bundle:") and len(flow_url) > len("bundle:")
+        if not is_bundle and (parts.scheme not in {"http", "https"} or not parts.netloc):
+            raise ReportInputError(f"{path}: flow_url must be an HTTP(S) URL or bundle:<flow_id>.")
 
         key = (flow_url, requirement_code)
         if key in seen:
@@ -125,7 +126,7 @@ def _render_html(flow_url: str, findings: list[dict[str, Any]]) -> str:
 </head>
 <body>
   <h1>SubGuard preliminary findings</h1>
-  <p><strong>Flow:</strong> <a href="{escaped_url}">{escaped_url}</a></p>
+  <p><strong>Flow:</strong> {_flow_label(flow_url)}</p>
   <p class="note">This report is an automated research indication, not a legal determination.
   Findings are based only on the captured evidence and are subject to human review.</p>
   <table>
@@ -135,6 +136,15 @@ def _render_html(flow_url: str, findings: list[dict[str, Any]]) -> str:
 </body>
 </html>
 """
+
+
+def _flow_label(flow_url: str) -> str:
+    """A link for a real URL; for an evaluation bundle, the business id (all its pages)."""
+    escaped = _safe_text(flow_url)
+    if flow_url.startswith("bundle:"):
+        name = _safe_text(flow_url[len("bundle:"):])
+        return f"{name} (every captured sign-up and cancellation page of this business)"
+    return f'<a href="{escaped}">{escaped}</a>'
 
 
 def generate_reports(

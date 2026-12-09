@@ -17,6 +17,8 @@ import io
 import json
 import os
 import re
+import socket
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -39,7 +41,13 @@ EVAL_MODEL = "claude-sonnet-5-5"  # all evaluation numbers (DEC-04)
 DEV_MODEL = "claude-haiku-5-5"  # development and testing (DEC-04)
 
 TILE_HEIGHT = 1600  # px; tall full-page screenshots are cut into readable tiles
-MAX_TILES_PER_FLOW = 12  # cost guard
+MAX_TILES_PER_FLOW = 20  # cost guard; a bundle holds every page of one business
+RETRY_STATUSES = {408, 409, 429, 500, 502, 503, 504, 529}  # busy, rate-limited or transient
+MAX_API_ATTEMPTS = 5
+
+
+class ClaudeApiError(RuntimeError):
+    """The API call failed after every retry (or with an error retrying cannot fix)."""
 
 
 class MessagesClient(Protocol):
@@ -65,15 +73,24 @@ class HttpClaudeClient:
 
     URL = "https://api.anthropic.com/v1/messages"
 
-    def __init__(self, api_key: str, *, timeout: float = 120.0) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        timeout: float = 180.0,
+        max_attempts: int = MAX_API_ATTEMPTS,
+        sleep: Any = time.sleep,
+    ) -> None:
         self.api_key = api_key
         self.timeout = timeout
+        self.max_attempts = max_attempts
+        self.sleep = sleep
         self.messages = self
 
-    def create(self, **kwargs: Any) -> Any:
+    def _post(self, body: bytes) -> Any:
         request = urllib.request.Request(
             self.URL,
-            data=json.dumps(kwargs).encode("utf-8"),
+            data=body,
             headers={
                 "x-api-key": self.api_key,
                 "anthropic-version": "2023-06-01",
@@ -81,12 +98,30 @@ class HttpClaudeClient:
             },
             method="POST",
         )
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                return _to_namespace(json.loads(response.read().decode("utf-8")))
-        except urllib.error.HTTPError as error:
-            detail = error.read().decode("utf-8", "replace")[:500]
-            raise RuntimeError(f"Claude API error {error.code}: {detail}") from error
+        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            return _to_namespace(json.loads(response.read().decode("utf-8")))
+
+    def create(self, **kwargs: Any) -> Any:
+        """POST to the Messages API, retrying busy, rate-limit and network errors."""
+        body = json.dumps(kwargs).encode("utf-8")
+        last = ""
+        for attempt in range(1, self.max_attempts + 1):
+            wait = min(60.0, 2.0 * 2 ** (attempt - 1))
+            try:
+                return self._post(body)
+            except urllib.error.HTTPError as error:
+                detail = error.read().decode("utf-8", "replace")[:500]
+                last = f"Claude API error {error.code}: {detail}"
+                if error.code not in RETRY_STATUSES:
+                    raise ClaudeApiError(last) from error
+                retry_after = error.headers.get("retry-after") if error.headers else None
+                if retry_after and retry_after.replace(".", "", 1).isdigit():
+                    wait = min(120.0, float(retry_after))
+            except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as error:
+                last = f"Network error calling Claude: {error}"
+            if attempt < self.max_attempts:
+                self.sleep(wait)
+        raise ClaudeApiError(f"{last} (gave up after {self.max_attempts} attempts)")
 
 
 @dataclass
@@ -100,6 +135,7 @@ class Usage:
     cache_read_input_tokens: int = 0
 
     def add(self, usage: Any) -> None:
+        """Add one API response's usage block."""
         self.calls += 1
         for name in (
             "input_tokens",
@@ -110,17 +146,46 @@ class Usage:
             setattr(self, name, getattr(self, name) + int(getattr(usage, name, 0) or 0))
 
 
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+@dataclass
+class FlowStats:
+    """Per-flow tokens and wall-clock time: cost per flow (NFR2) and latency (NFR1)."""
+
+    usage: Usage = field(default_factory=Usage)
+    seconds: float = 0.0
+    requirements: int = 0
+    rejected: int = 0
+    failed: int = 0
+    screenshot_tiles_sent: int = 0
+    screenshot_tiles_dropped: int = 0
+    classification: dict[str, Any] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        data = dict(vars(self))
+        data["usage"] = vars(self.usage)
+        data["seconds"] = round(self.seconds, 2)
+        return data
+
+
 @dataclass
 class RunRecord:
-    """PIPELINE_RUN: which model and whether screenshots were on."""
+    """PIPELINE_RUN: model, screenshots on/off, tokens and time, overall and per flow."""
 
     model: str
     screenshots_on: bool
     run_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    created_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds")
-    )
+    created_at: str = field(default_factory=_now)
+    finished_at: str | None = None
+    complete: bool = False
     usage: Usage = field(default_factory=Usage)
+    flows: dict[str, FlowStats] = field(default_factory=dict)
+    errors: list[str] = field(default_factory=list)
+
+    def flow(self, name: str) -> FlowStats:
+        return self.flows.setdefault(name, FlowStats())
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -128,26 +193,48 @@ class RunRecord:
             "model": self.model,
             "screenshots_on": self.screenshots_on,
             "created_at": self.created_at,
+            "finished_at": self.finished_at,
+            "complete": self.complete,
             "usage": vars(self.usage),
+            "seconds": round(sum(f.seconds for f in self.flows.values()), 2),
+            "flows": {name: stats.to_dict() for name, stats in self.flows.items()},
+            "errors": self.errors,
         }
 
 
-def screenshot_tiles(flow: CapturedFlow, *, max_tiles: int = MAX_TILES_PER_FLOW) -> list[tuple[int, str]]:
-    """Cut each full-page screenshot into PNG tiles; returns (screen_order, base64)."""
+def screenshot_tiles(
+    flow: CapturedFlow, *, max_tiles: int = MAX_TILES_PER_FLOW
+) -> tuple[list[tuple[int, str]], int]:
+    """Cut each full-page screenshot into PNG tiles.
+
+    Returns ((screen_order, base64) tiles, number of tiles dropped by the cap).
+    The tile budget is shared fairly: every screen gets its top tile before any
+    screen gets a second one, so a long first page cannot crowd out later pages.
+    """
     from PIL import Image  # only needed with screenshots on
 
-    tiles: list[tuple[int, str]] = []
+    per_screen: list[list[tuple[int, str]]] = []
     for screen in flow.screens:
+        cuts: list[tuple[int, str]] = []
         with Image.open(screen.screenshot_path) as image:
             image = image.convert("RGB")
             for top in range(0, image.height, TILE_HEIGHT):
-                if len(tiles) >= max_tiles:
-                    return tiles
                 tile = image.crop((0, top, image.width, min(top + TILE_HEIGHT, image.height)))
                 buffer = io.BytesIO()
                 tile.save(buffer, format="PNG", optimize=True)
-                tiles.append((screen.order, base64.b64encode(buffer.getvalue()).decode("ascii")))
-    return tiles
+                cuts.append((screen.order, base64.b64encode(buffer.getvalue()).decode("ascii")))
+        per_screen.append(cuts)
+    total = sum(len(cuts) for cuts in per_screen)
+    chosen: list[tuple[int, int, str]] = []  # (screen position, tile index, data)
+    depth = 0
+    while len(chosen) < min(max_tiles, total):
+        for position, cuts in enumerate(per_screen):
+            if depth < len(cuts) and len(chosen) < max_tiles:
+                chosen.append((position, depth, cuts[depth][1]))
+        depth += 1
+    chosen.sort()
+    tiles = [(per_screen[position][index][0], data) for position, index, data in chosen]
+    return tiles, total - len(tiles)
 
 
 def extract_json_object(text: str) -> str:
@@ -181,6 +268,7 @@ class ClaudeJudge:
         self.run = RunRecord(model=model, screenshots_on=screenshots_on)
         self.max_tokens = max_tokens
         self._evidence_cache: dict[str, list[dict[str, Any]]] = {}
+        self.tiles: dict[str, tuple[int, int]] = {}  # output_dir -> (sent, dropped)
         self.last_raw_answers: list[str] = []
 
     def _evidence_blocks(self, flow: CapturedFlow) -> list[dict[str, Any]]:
@@ -188,7 +276,9 @@ class ClaudeJudge:
         if key not in self._evidence_cache:
             blocks: list[dict[str, Any]] = []
             if self.run.screenshots_on:
-                for order, data in screenshot_tiles(flow):
+                tiles, dropped = screenshot_tiles(flow)
+                self.tiles[key] = (len(tiles), dropped)
+                for order, data in tiles:
                     blocks.append({"type": "text", "text": f"Screenshot, screen {order}:"})
                     blocks.append(
                         {
@@ -206,7 +296,9 @@ class ClaudeJudge:
             self._evidence_cache[key] = blocks
         return self._evidence_cache[key]
 
-    def judge(self, flow: CapturedFlow, clause: Clause) -> JudgeFinding:
+    def judge(
+        self, flow: CapturedFlow, clause: Clause, *, stats: FlowStats | None = None
+    ) -> JudgeFinding:
         content = self._evidence_blocks(flow) + [
             {"type": "text", "text": build_clause_text(clause)}
         ]
@@ -218,6 +310,8 @@ class ClaudeJudge:
                 model=self.run.model, max_tokens=self.max_tokens, messages=messages
             )
             self.run.usage.add(response.usage)
+            if stats is not None:
+                stats.usage.add(response.usage)
             text = "".join(
                 getattr(block, "text", "") for block in response.content
             )
@@ -267,11 +361,15 @@ def clause_for_requirement(retriever: Any, requirement: dict[str, Any]) -> Claus
 def applicable_requirements(
     catalog: dict[str, Any], flow_type: str, tiers: set[str] | None = None
 ) -> list[dict[str, Any]]:
-    """Requirements whose 'flow' is 'both' or this flow type, optionally limited by tier."""
+    """Requirements whose 'flow' is 'both' or one of this flow's types, optionally by tier.
+
+    A bundle's flow type is 'sign-up+cancellation' when it holds both kinds of page.
+    """
+    kinds = {"both", *flow_type.split("+")}
     return [
         req
         for req in catalog["requirements"]
-        if req.get("flow") in {"both", flow_type}
+        if req.get("flow") in kinds
         and (tiers is None or req.get("tier") in tiers)
     ]
 

@@ -1,0 +1,32 @@
+{
+  "description": "Evaluation unit: one flow per business = every captured page of that business, sign-up first, then cancellation (annotation guideline v0.8 §2-§3). flow_id is the value annotators write in the flow_id column. Capture folders are named in scripts/capture_comparison_set.py. A folder that failed to capture is skipped and reported; its rows are NC for the annotators.",
+  "version": "1.0 (10 Dec 2026)",
+  "bundles": [
+    {"flow_id": "smi", "business": "Superior Multiskills Institution (SMI), anchor",
+     "captures": ["00-smi-signup-en", "00-smi-signup-ar", "00-smi-pay"]},
+    {"flow_id": "fitnessfirst", "business": "Fitness First Malaysia",
+     "captures": ["01-fitnessfirst-signup", "01-fitnessfirst-cancel-faq",
+                  "01-fitnessfirst-cancel-membership", "01-fitnessfirst-cancel-clubrules"]},
+    {"flow_id": "coway", "business": "Coway Malaysia",
+     "captures": ["02-coway-signup", "02-coway-cancel-terms"]},
+    {"flow_id": "pandai", "business": "Pandai Premium",
+     "captures": ["03-pandai-signup", "03-pandai-cancel"]},
+    {"flow_id": "astro", "business": "Astro",
+     "captures": ["04-astro-signup", "04-astro-cancel-terms"]},
+    {"flow_id": "unifi", "business": "Unifi",
+     "captures": ["05-unifi-signup", "05-unifi-cancel-faq"]},
+    {"flow_id": "sooka", "business": "sooka",
+     "captures": ["06-sooka-signup", "06-sooka-cancel"]},
+    {"flow_id": "illy", "business": "illy Malaysia",
+     "captures": ["07-illy-signup", "07-illy-cancel-terms"]},
+    {"flow_id": "perk", "business": "Perk Coffee Malaysia",
+     "captures": ["08-perk-signup", "08-perk-cancel"]},
+    {"flow_id": "netflix", "business": "Netflix Malaysia",
+     "captures": ["09-netflix-signup"]},
+    {"flow_id": "spotify", "business": "Spotify Malaysia",
+     "captures": ["10-spotify-signup"]},
+    {"flow_id": "viu", "business": "Viu Malaysia (practice only, never scored)",
+     "practice": true,
+     "captures": ["P-viu-signup", "P-viu-premium", "P-viu-cancel-terms", "P-viu-terms-conditions"]}
+  ]
+}

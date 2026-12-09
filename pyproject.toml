@@ -16,13 +16,18 @@ dependencies = [
 dev = [
     "pytest>=7.0",
 ]
+db = [
+    "psycopg[binary]>=3.1",
+]
 
 [project.scripts]
 subguard-capture = "subguard.flow_capture.cli:main"
 subguard-evaluate = "subguard.evaluator.cli:main"
+subguard-annotations = "subguard.evaluator.annotations:main"
 subguard-judge = "subguard.judge.cli:main"
 subguard-report = "subguard.reporting.cli:main"
 subguard-pipeline = "subguard.pipeline:main"
+subguard-db = "subguard.db.loader:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
