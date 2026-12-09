@@ -229,3 +229,18 @@ def test_gemini_run_writes_its_own_findings(tmp_path):
                    "--provider", "gemini", "--model", "gemini-test", "--screenshots", "off"],
                   client=Fake())
     assert status == 0 and json.loads((out / "run.json").read_text())["model"] == "gemini-test"
+
+
+def test_judge_gets_the_same_row_rules_as_the_annotators():
+    import json as _json
+    from pathlib import Path
+
+    from subguard.judge.claude_judge import clause_for_requirement
+    from subguard.retriever.retriever import DEFAULT_CATALOG, Retriever
+
+    catalog = _json.loads(Path(DEFAULT_CATALOG).read_text(encoding="utf-8"))
+    by_code = {r["requirement_code"]: r for r in catalog["requirements"]}
+    t215 = clause_for_requirement(Retriever(), by_code["T2-15"])
+    assert "missing review step alone is PARTIAL" in t215.question_text
+    assert "Labelling rule" not in clause_for_requirement(Retriever(), by_code["T2-02"]).question_text
+    assert {c for c, r in by_code.items() if r.get("labelling_rule")} == {"T1-03", "T1-04", "T2-01", "T2-14", "T2-15"}

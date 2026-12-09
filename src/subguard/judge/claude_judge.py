@@ -354,7 +354,8 @@ def clause_for_requirement(retriever: Any, requirement: dict[str, Any]) -> Claus
         source_name="; ".join(dict.fromkeys(c.source for c in found)),
         section_reference="; ".join(c.section_reference for c in found),
         clause_text="\n\n".join(f"[{c.section_reference}] {c.clause_text}" for c in found),
-        question_text=requirement["question"],
+        question_text=requirement["question"]
+        + (f" Labelling rule: {requirement['labelling_rule']}" if requirement.get("labelling_rule") else ""),
     )
 
 
