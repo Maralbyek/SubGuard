@@ -9,8 +9,9 @@
       }
     ],
     "scope_caveats": [
-      "T1 mappings are conditional on the service being within a prescribed category under the Consumer Protection (Future Services Contract) Order 2014.",
-      "T2-07 through T2-16 map to the Electronic Trade Transaction Regulations 2024. The checklist records that applicability to a supplier's own single-vendor website remains an open supervisor question."
+      "T1 mappings are conditional on the service being within a prescribed category under the Consumer Protection (Future Services Contract) Order 2002, Schedule substituted by P.U.(A) 203/2014.",
+      "T2-07 through T2-16 map to the Electronic Trade Transaction Regulations 2024. Decided by the team 10 Dec 2026: treated as applying to a supplier's own website ('online marketplace' = any electronic trade platform conducted by any supplier); the narrower reading is noted in the Ch4 limitations. T2-14 kept: in force, enforcement paused by KPDN since June 2025.",
+      "T1-03: the s.17(2) limits are alternatives; a stated charge within any one of them is allowed (decided 10 Dec 2026)."
     ]
   },
   "clauses": [
@@ -19,171 +20,426 @@
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Section 9(b)",
       "clause_text": "in relation to services, is misleading or deceptive, or is likely to mislead or deceive, the public as to the nature, characteristics, suitability for a purpose, availability or quantity, of the services.",
-      "requirement_codes": ["T2-06"]
+      "requirement_codes": [
+        "T2-06"
+      ]
     },
     {
       "clause_id": "ACT599-S10-1-K",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Section 10(1)(k)",
       "clause_text": "No person shall make a false or misleading representation that concerns the existence, exclusion or effect of any condition, guarantee, right or remedy.",
-      "requirement_codes": ["T1-01", "T1-04", "T2-03", "T2-05"]
+      "requirement_codes": [
+        "T1-01",
+        "T1-04",
+        "T2-03",
+        "T2-05"
+      ]
     },
     {
       "clause_id": "ACT599-S12-1",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Section 12(1)",
       "clause_text": "A person commits an offence if he gives to a consumer an indication which is misleading as to the price at which any goods or services are available, or if an indication given as to that price becomes misleading and he fails to take reasonable steps to prevent the consumer from relying on it.",
-      "requirement_codes": ["T2-01"]
+      "requirement_codes": [
+        "T2-01"
+      ]
     },
     {
       "clause_id": "ACT599-S12-3",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Section 12(3)",
       "clause_text": "An indication given to a consumer is misleading as to a price or a method of determining a price if what is conveyed by the indication, or what the consumer may reasonably be expected to infer from the indication or any omission from it, includes any of the following: (a) that the price or method is not what in fact it is; (b) that the applicability of the price or method does not depend on facts or circumstances on which it does in fact depend; (c) that the price covers or the method takes into account matters in respect of which an additional charge is in fact made; (d) that a person who in fact has no such expectation expects the price or method to be increased, reduced, maintained or altered as described in the subsection; or (e) that the facts or circumstances by reference to which the consumer may reasonably be expected to judge the validity of a relevant comparison are not what they in fact are.",
-      "requirement_codes": ["T2-01", "T2-02", "T2-03", "T2-04"]
+      "requirement_codes": [
+        "T2-01",
+        "T2-02",
+        "T2-03",
+        "T2-04"
+      ]
     },
     {
       "clause_id": "ACT599-S14-3-4",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Sections 14(3)-(4)",
       "clause_text": "A person who offers a gift, prize or other free item may impose any reasonable condition on the offer. Where a person imposes a condition on the offer, he shall describe the condition clearly; ensure that the description is conspicuously placed near the expression 'free' or 'free offer'; and ensure that the print of the description is at least half as large as the print used for the expression 'free' or 'free offer'.",
-      "requirement_codes": ["T2-04"]
+      "requirement_codes": [
+        "T2-04"
+      ]
     },
     {
       "clause_id": "ACT599-S17-2",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Section 17(2)",
       "clause_text": "A consumer who cancels a future services contract may be charged by the supplier the following amount: (a) five percent of the full contract price; (b) the cost of any goods the consumer used or is keeping; or (c) the portion of the full contract price representing services received by the consumer.",
-      "requirement_codes": ["T1-01", "T1-03", "T1-04"]
+      "requirement_codes": [
+        "T1-01",
+        "T1-03",
+        "T1-04"
+      ]
     },
     {
       "clause_id": "ACT599-S17-3",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Section 17(3)",
       "clause_text": "Where the consumer has paid the supplier more money than the supplier is entitled to charge under paragraph (2)(a), (b) or (c), the supplier shall refund the extra payment or make a refund available, within fourteen days of cancellation.",
-      "requirement_codes": ["T1-04", "T1-06"]
+      "requirement_codes": [
+        "T1-04",
+        "T1-06"
+      ]
     },
     {
       "clause_id": "ACT599-S17-4",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Section 17(4)",
       "clause_text": "A cancellation of a future services contract shall take effect: (a) at the time at which the cancellation is communicated to the supplier; or (b) where it is not reasonably practicable to communicate with the supplier, at the time at which the consumer indicates to the supplier, by means which are reasonable in the circumstances, his intention to cancel the future services contract.",
-      "requirement_codes": ["T1-02", "T1-07"]
+      "requirement_codes": [
+        "T1-02",
+        "T1-07"
+      ]
     },
     {
       "clause_id": "ACT599-S17-5-6",
       "source": "Consumer Protection Act 1999 (Act 599), KPDN reprint as at 1 November 2021",
       "section_reference": "Sections 17(5)-(6)",
       "clause_text": "Subject to subsection (6), a cancellation of the future services contract may be communicated by words or conduct or both which indicate the intention of the consumer to cancel the contract, and it shall not be necessary to use any particular form of words, as long as the intention is clear. Where it is reasonably practicable to communicate with the supplier, subsection (5) takes effect subject to any express provision in the future services contract requiring notice of cancellation to be in writing.",
-      "requirement_codes": ["T1-01", "T1-02"]
+      "requirement_codes": [
+        "T1-01",
+        "T1-02"
+      ]
     },
     {
       "clause_id": "ETT2024-REG-3",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Regulation 3",
       "clause_text": "Any online marketplace supplier shall disclose the information specified in the Schedule on the online marketplace. The supplier shall not disclose or provide scheduled information that he knows or has reason to believe is false or misleading.",
-      "requirement_codes": ["T2-07", "T2-08", "T2-09", "T2-10", "T2-11", "T2-12", "T2-13"]
+      "requirement_codes": [
+        "T2-07",
+        "T2-08",
+        "T2-09",
+        "T2-10",
+        "T2-11",
+        "T2-12",
+        "T2-13"
+      ]
     },
     {
       "clause_id": "ETT2024-REG-4",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Regulation 4",
       "clause_text": "Information disclosed by the online marketplace supplier on the online marketplace shall be in the national language. In addition to the national language, any other languages may be used.",
-      "requirement_codes": ["T2-14"]
+      "requirement_codes": [
+        "T2-14"
+      ]
     },
     {
       "clause_id": "ETT2024-REG-6-1-A",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Regulation 6(1)(a)",
       "clause_text": "Any online marketplace supplier shall make available the appropriate means to enable the purchaser to rectify any error prior to or after confirmation of the order made by the purchaser.",
-      "requirement_codes": ["T2-15"]
+      "requirement_codes": [
+        "T2-15"
+      ]
     },
     {
       "clause_id": "ETT2024-REG-6-1-B",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Regulation 6(1)(b)",
       "clause_text": "Any online marketplace supplier shall acknowledge the receipt of the order to the buyer without undue delay.",
-      "requirement_codes": ["T2-16"]
+      "requirement_codes": [
+        "T2-16"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-1",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 1",
       "clause_text": "Name of the online marketplace supplier or company.",
-      "requirement_codes": ["T2-07"]
+      "requirement_codes": [
+        "T2-07"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-3",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 3",
       "clause_text": "E-mail address and telephone number of the online marketplace supplier.",
-      "requirement_codes": ["T2-08"]
+      "requirement_codes": [
+        "T2-08"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-4",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 4",
       "clause_text": "Address of the trade or advertisement to supply or advertise goods or services through the online marketplace is operated.",
-      "requirement_codes": ["T2-09"]
+      "requirement_codes": [
+        "T2-09"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-5",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 5",
       "clause_text": "Description of the main characteristics of the goods or services.",
-      "requirement_codes": ["T2-10"]
+      "requirement_codes": [
+        "T2-10"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-6",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 6",
       "clause_text": "Full price of goods or services including transportation costs, taxes and any other cost.",
-      "requirement_codes": ["T2-01", "T2-02"]
+      "requirement_codes": [
+        "T2-01",
+        "T2-02"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-7",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 7",
       "clause_text": "Method of payment.",
-      "requirement_codes": ["T2-11"]
+      "requirement_codes": [
+        "T2-11"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-8",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 8",
       "clause_text": "Terms and conditions of the sale and purchase of the goods or services.",
-      "requirement_codes": ["T2-03", "T2-12"]
+      "requirement_codes": [
+        "T2-03",
+        "T2-12"
+      ]
     },
     {
       "clause_id": "ETT2024-SCHEDULE-9",
       "source": "Consumer Protection (Electronic Trade Transaction) Regulations 2024, P.U. (A) 449/2024",
       "section_reference": "Schedule, item 9",
       "clause_text": "Estimated time of delivery of goods or supply of services to the purchaser.",
-      "requirement_codes": ["T2-13"]
+      "requirement_codes": [
+        "T2-13"
+      ]
     }
   ],
   "requirements": [
-    {"requirement_code":"T1-01","tier":"tier-1","flow":"both","question":"Does the flow let the consumer cancel the contract, with no statement that it is non-cancellable?","clause_ids":["ACT599-S17-2","ACT599-S17-5-6","ACT599-S10-1-K"]},
-    {"requirement_code":"T1-02","tier":"tier-1","flow":"cancellation","question":"Can the consumer cancel by any clear means (words or conduct), subject to the checklist's stated writing-notice exception?","clause_ids":["ACT599-S17-4","ACT599-S17-5-6"]},
-    {"requirement_code":"T1-03","tier":"tier-1","flow":"both","question":"If a cancellation charge is stated, is it within the amounts listed in section 17(2)?","clause_ids":["ACT599-S17-2"]},
-    {"requirement_code":"T1-04","tier":"tier-1","flow":"both","question":"Does the flow avoid saying that fees are forfeited or non-refundable on cancellation?","clause_ids":["ACT599-S17-2","ACT599-S17-3","ACT599-S10-1-K"]},
-    {"requirement_code":"T1-06","tier":"tier-1","flow":"both","question":"If a refund period is stated, is it 14 days or less from cancellation?","clause_ids":["ACT599-S17-3"]},
-    {"requirement_code":"T1-07","tier":"tier-1","flow":"cancellation","question":"Does the flow avoid delaying when cancellation takes effect past the supplier receiving it?","clause_ids":["ACT599-S17-4"]},
-    {"requirement_code":"T2-01","tier":"tier-2","flow":"sign-up","question":"Before payment, is the full price shown, including taxes and other charges?","clause_ids":["ACT599-S12-1","ACT599-S12-3","ETT2024-SCHEDULE-6"]},
-    {"requirement_code":"T2-02","tier":"tier-2","flow":"sign-up","question":"Before payment, does the flow say the charge recurs, with the amount and billing period?","clause_ids":["ACT599-S12-3","ETT2024-SCHEDULE-6"]},
-    {"requirement_code":"T2-03","tier":"tier-2","flow":"sign-up","question":"Does the flow say the plan renews automatically, and when?","clause_ids":["ACT599-S12-3","ACT599-S10-1-K","ETT2024-SCHEDULE-8"]},
-    {"requirement_code":"T2-04","tier":"tier-2","flow":"sign-up","question":"If a free or discounted trial is offered, are post-trial charges and timing disclosed with the required prominence?","clause_ids":["ACT599-S14-3-4","ACT599-S12-3"]},
-    {"requirement_code":"T2-05","tier":"tier-2","flow":"cancellation","question":"Does the cancellation flow avoid false or misleading statements about the consumer's right to cancel or to a refund?","clause_ids":["ACT599-S10-1-K"]},
-    {"requirement_code":"T2-06","tier":"tier-2","flow":"both","question":"Does the flow avoid misleading claims about the service's availability or nature?","clause_ids":["ACT599-S9-B"]},
-    {"requirement_code":"T2-07","tier":"tier-2","flow":"sign-up","question":"Is the supplier's or company's name shown?","clause_ids":["ETT2024-REG-3","ETT2024-SCHEDULE-1"]},
-    {"requirement_code":"T2-08","tier":"tier-2","flow":"sign-up","question":"Are an email address and telephone number shown?","clause_ids":["ETT2024-REG-3","ETT2024-SCHEDULE-3"]},
-    {"requirement_code":"T2-09","tier":"tier-2","flow":"sign-up","question":"Is the address where the business trades shown?","clause_ids":["ETT2024-REG-3","ETT2024-SCHEDULE-4"]},
-    {"requirement_code":"T2-10","tier":"tier-2","flow":"sign-up","question":"Are the main characteristics of the service described?","clause_ids":["ETT2024-REG-3","ETT2024-SCHEDULE-5"]},
-    {"requirement_code":"T2-11","tier":"tier-2","flow":"sign-up","question":"Are the payment methods shown?","clause_ids":["ETT2024-REG-3","ETT2024-SCHEDULE-7"]},
-    {"requirement_code":"T2-12","tier":"tier-2","flow":"sign-up","question":"Are the terms and conditions available before purchase?","clause_ids":["ETT2024-REG-3","ETT2024-SCHEDULE-8"]},
-    {"requirement_code":"T2-13","tier":"tier-2","flow":"sign-up","question":"Is the estimated time the service starts or is delivered shown?","clause_ids":["ETT2024-REG-3","ETT2024-SCHEDULE-9"]},
-    {"requirement_code":"T2-14","tier":"tier-2","flow":"sign-up","question":"Is the information above available in Bahasa Malaysia?","clause_ids":["ETT2024-REG-4"]},
-    {"requirement_code":"T2-15","tier":"tier-2","flow":"sign-up","question":"Does the flow give a way to correct order errors before or after confirmation?","clause_ids":["ETT2024-REG-6-1-A"]},
-    {"requirement_code":"T2-16","tier":"tier-2","flow":"sign-up","question":"After sign-up, does the flow acknowledge the order?","clause_ids":["ETT2024-REG-6-1-B"]}
+    {
+      "requirement_code": "T1-01",
+      "tier": "tier-1",
+      "flow": "both",
+      "question": "Does the flow let the consumer cancel the contract, with no statement that it is non-cancellable?",
+      "clause_ids": [
+        "ACT599-S17-2",
+        "ACT599-S17-5-6",
+        "ACT599-S10-1-K"
+      ]
+    },
+    {
+      "requirement_code": "T1-02",
+      "tier": "tier-1",
+      "flow": "cancellation",
+      "question": "Can the consumer cancel by any clear means (words or conduct), subject to the checklist's stated writing-notice exception?",
+      "clause_ids": [
+        "ACT599-S17-4",
+        "ACT599-S17-5-6"
+      ]
+    },
+    {
+      "requirement_code": "T1-03",
+      "tier": "tier-1",
+      "flow": "both",
+      "question": "If a cancellation charge is stated, is it within the amounts listed in section 17(2)?",
+      "clause_ids": [
+        "ACT599-S17-2"
+      ]
+    },
+    {
+      "requirement_code": "T1-04",
+      "tier": "tier-1",
+      "flow": "both",
+      "question": "Does the flow avoid saying that fees are forfeited or non-refundable on cancellation?",
+      "clause_ids": [
+        "ACT599-S17-2",
+        "ACT599-S17-3",
+        "ACT599-S10-1-K"
+      ]
+    },
+    {
+      "requirement_code": "T1-06",
+      "tier": "tier-1",
+      "flow": "both",
+      "question": "If a refund period is stated, is it 14 days or less from cancellation?",
+      "clause_ids": [
+        "ACT599-S17-3"
+      ]
+    },
+    {
+      "requirement_code": "T1-07",
+      "tier": "tier-1",
+      "flow": "cancellation",
+      "question": "Does the flow avoid delaying when cancellation takes effect past the supplier receiving it?",
+      "clause_ids": [
+        "ACT599-S17-4"
+      ]
+    },
+    {
+      "requirement_code": "T2-01",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Before payment, is the full price shown, including taxes and other charges?",
+      "clause_ids": [
+        "ACT599-S12-1",
+        "ACT599-S12-3",
+        "ETT2024-SCHEDULE-6"
+      ]
+    },
+    {
+      "requirement_code": "T2-02",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Before payment, does the flow say the charge recurs, with the amount and billing period?",
+      "clause_ids": [
+        "ACT599-S12-3",
+        "ETT2024-SCHEDULE-6"
+      ]
+    },
+    {
+      "requirement_code": "T2-03",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Does the flow say the plan renews automatically, and when?",
+      "clause_ids": [
+        "ACT599-S12-3",
+        "ACT599-S10-1-K",
+        "ETT2024-SCHEDULE-8"
+      ]
+    },
+    {
+      "requirement_code": "T2-04",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "If a free or discounted trial is offered, are post-trial charges and timing disclosed with the required prominence?",
+      "clause_ids": [
+        "ACT599-S14-3-4",
+        "ACT599-S12-3"
+      ]
+    },
+    {
+      "requirement_code": "T2-05",
+      "tier": "tier-2",
+      "flow": "cancellation",
+      "question": "Does the cancellation flow avoid false or misleading statements about the consumer's right to cancel or to a refund?",
+      "clause_ids": [
+        "ACT599-S10-1-K"
+      ]
+    },
+    {
+      "requirement_code": "T2-06",
+      "tier": "tier-2",
+      "flow": "both",
+      "question": "Does the flow avoid misleading claims about the service's availability or nature?",
+      "clause_ids": [
+        "ACT599-S9-B"
+      ]
+    },
+    {
+      "requirement_code": "T2-07",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Is the supplier's or company's name shown?",
+      "clause_ids": [
+        "ETT2024-REG-3",
+        "ETT2024-SCHEDULE-1"
+      ]
+    },
+    {
+      "requirement_code": "T2-08",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Are an email address and telephone number shown?",
+      "clause_ids": [
+        "ETT2024-REG-3",
+        "ETT2024-SCHEDULE-3"
+      ]
+    },
+    {
+      "requirement_code": "T2-09",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Is the address where the business trades shown?",
+      "clause_ids": [
+        "ETT2024-REG-3",
+        "ETT2024-SCHEDULE-4"
+      ]
+    },
+    {
+      "requirement_code": "T2-10",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Are the main characteristics of the service described?",
+      "clause_ids": [
+        "ETT2024-REG-3",
+        "ETT2024-SCHEDULE-5"
+      ]
+    },
+    {
+      "requirement_code": "T2-11",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Are the payment methods shown?",
+      "clause_ids": [
+        "ETT2024-REG-3",
+        "ETT2024-SCHEDULE-7"
+      ]
+    },
+    {
+      "requirement_code": "T2-12",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Are the terms and conditions available before purchase?",
+      "clause_ids": [
+        "ETT2024-REG-3",
+        "ETT2024-SCHEDULE-8"
+      ]
+    },
+    {
+      "requirement_code": "T2-13",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Is the estimated time the service starts or is delivered shown?",
+      "clause_ids": [
+        "ETT2024-REG-3",
+        "ETT2024-SCHEDULE-9"
+      ]
+    },
+    {
+      "requirement_code": "T2-14",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Is the information above available in Bahasa Malaysia?",
+      "clause_ids": [
+        "ETT2024-REG-4"
+      ]
+    },
+    {
+      "requirement_code": "T2-15",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "Does the flow give a way to correct order errors before or after confirmation?",
+      "clause_ids": [
+        "ETT2024-REG-6-1-A"
+      ]
+    },
+    {
+      "requirement_code": "T2-16",
+      "tier": "tier-2",
+      "flow": "sign-up",
+      "question": "After sign-up, does the flow acknowledge the order?",
+      "clause_ids": [
+        "ETT2024-REG-6-1-B"
+      ]
+    }
   ]
 }

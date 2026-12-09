@@ -18,14 +18,6 @@ def test_requirement_retrieval_returns_curated_clauses():
     }
 
 
-def test_vector_search_ranks_service_availability_clause():
-    results = Retriever().search("misleading claims about service availability", limit=3)
-
-    assert results
-    assert results[0].clause_id == "ACT599-S9-B"
-    assert results[0].similarity > 0
-
-
 def test_unknown_requirement_fails_explicitly():
     with pytest.raises(KeyError, match="Unknown requirement code"):
         Retriever().retrieve_for_requirement("T1-05")

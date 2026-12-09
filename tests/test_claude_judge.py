@@ -81,7 +81,8 @@ def test_question_split_keeps_original_prompt(tmp_path):
 
 def test_tall_screenshot_is_tiled(tmp_path):
     flow = load_captured_flow(_capture(tmp_path, height=3500) / "manifest.json")
-    assert len(screenshot_tiles(flow)) == 3  # 1600 + 1600 + 300
+    tiles, dropped = screenshot_tiles(flow)
+    assert len(tiles) == 3 and dropped == 0  # 1600 + 1600 + 300
 
 
 def test_judge_sends_evidence_first_cached_then_clause(tmp_path):

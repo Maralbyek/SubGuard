@@ -11,6 +11,20 @@ re-running the pipeline. Scoring rules agreed by the team on 15 Nov 2026:
 - Cohen's kappa uses the annotators' pre-discussion labels, over the pairs
   both labelled MET / PARTIAL / NOT_MET.
 - A 3x3 confusion matrix (gold x predicted) is reported alongside P/R/F1.
+
+Added 10 Dec 2026 to match annotation guideline v0.8 §8 step 6:
+
+- All-labels kappa and raw agreement over MET / NOT_MET / PARTIAL / N/A / NC,
+  every pair except those both annotators marked NC (a one-sided NC counts
+  as a disagreement).
+- Binary kappa on the P/R/F1 split (positive = NOT_MET or PARTIAL, negative =
+  MET), dropping pairs where either annotator said NC or N/A; the number
+  dropped is reported.
+- "Strict" P/R/F1: a scorable pair with no finding (judge answer rejected, a
+  failed call, or the classifier wrongly skipped Tier 1) counts as a miss when
+  the gold label is positive, instead of silently leaving the score.
+- Classifier accuracy against the annotators' settled tier calls (guideline
+  §4: the tier call is the Classifier's ground truth), when given.
 """
 
 from __future__ import annotations
@@ -20,7 +34,7 @@ import json
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
+from collections.abc import Iterable
 
 VERDICTS = ("MET", "PARTIAL", "NOT_MET")
 EXCLUDED_LABELS = ("N/A", "NC")
@@ -157,14 +171,44 @@ def cohens_kappa(annotations: dict[Pair, dict[str, str]]) -> dict[str, object]:
     return _kappa(pairs)
 
 
-def _kappa(pairs: list[tuple[str, str]]) -> dict[str, object]:
+def all_labels_kappa(annotations: dict[Pair, dict[str, str]]) -> dict[str, object]:
+    """Kappa over all five labels; pairs both annotators marked NC are left out."""
+    pairs = [
+        tuple(pair_labels[name] for name in sorted(pair_labels))
+        for pair_labels in annotations.values()
+    ]
+    both_nc = sum(1 for a, b in pairs if a == b == "NC")
+    kept = [(a, b) for a, b in pairs if not (a == b == "NC")]
+    return {**_kappa(kept, labels=ALL_LABELS), "excluded_both_nc": both_nc}
+
+
+def binary_kappa(annotations: dict[Pair, dict[str, str]]) -> dict[str, object]:
+    """Kappa on positive (NOT_MET/PARTIAL) vs negative (MET); NC or N/A on either side dropped."""
+    pairs = [
+        tuple(pair_labels[name] for name in sorted(pair_labels))
+        for pair_labels in annotations.values()
+    ]
+    kept = [
+        tuple("positive" if label in POSITIVE else "negative" for label in pair)
+        for pair in pairs
+        if all(label in VERDICTS for label in pair)
+    ]
+    return {
+        **_kappa(kept, labels=("positive", "negative")),
+        "dropped_nc_or_na": len(pairs) - len(kept),
+    }
+
+
+def _kappa(
+    pairs: list[tuple[str, str]], labels: Iterable[str] = VERDICTS
+) -> dict[str, object]:
     total = len(pairs)
     if total == 0:
         return {"kappa": None, "pairs": 0, "observed_agreement": None}
     observed = sum(a == b for a, b in pairs) / total
     first = Counter(a for a, _ in pairs)
     second = Counter(b for _, b in pairs)
-    expected = sum(first[label] * second[label] for label in VERDICTS) / total**2
+    expected = sum(first[label] * second[label] for label in labels) / total**2
     kappa = None if expected == 1 else (observed - expected) / (1 - expected)
     return {
         "kappa": _round(kappa),
@@ -246,11 +290,14 @@ def score_run(
 
     overall = groups["overall"].get("all", [0, 0, 0])
     exact = sum(confusion[label][label] for label in VERDICTS)
+    missing_positive = sum(1 for pair in missing if gold[pair] in POSITIVE)
+    strict = [overall[0], overall[1], overall[2] + missing_positive]
     return {
         "run": run.name,
         "scored_pairs": len(scored),
         "exact_verdict_accuracy": _round(exact / len(scored)) if scored else None,
         "overall": _prf(*overall),
+        "overall_strict": {**_prf(*strict), "missing_counted_as_miss": missing_positive},
         "by_tier": {key: _prf(*value) for key, value in sorted(counts["tier"].items())},
         "by_requirement": {
             key: _prf(*value) for key, value in sorted(counts["requirement"].items())
@@ -331,10 +378,60 @@ def judge_agreement(runs: list[RunFindings]) -> list[dict[str, object]]:
     return result
 
 
+def load_tier_calls(path: str | Path | None) -> dict[str, str]:
+    """Settled tier calls: columns flow_id, tier_call ('tier-1' = Tier 1 and 2 apply, 'tier-2')."""
+    if path is None:
+        return {}
+    rows = _read_csv(path, {"flow_id", "tier_call"})
+    calls: dict[str, str] = {}
+    for number, row in enumerate(rows, start=2):
+        value = row["tier_call"].strip().lower().replace(" ", "")
+        if value in {"tier-1", "tier1", "t1", "tier-1+2", "both", "tier-1+tier-2"}:
+            calls[row["flow_id"].strip()] = "tier-1"
+        elif value in {"tier-2", "tier2", "t2"}:
+            calls[row["flow_id"].strip()] = "tier-2"
+        else:
+            raise EvaluationInputError(f"{path} line {number}: tier_call must be tier-1 or tier-2.")
+    return calls
+
+
+def classifier_accuracy(run_record: dict, tier_calls: dict[str, str]) -> dict[str, object]:
+    """Compare the run's saved classifications (run.json) with the settled tier calls."""
+    rows = []
+    for flow_id, call in sorted(tier_calls.items()):
+        stats = run_record.get("flows", {}).get(flow_id, {})
+        result = stats.get("classification")
+        if result is None:
+            rows.append({"flow_id": flow_id, "tier_call": call, "classifier": None, "outcome": "not classified"})
+            continue
+        if result.get("needs_manual_review"):
+            predicted = "unclear (both tiers judged)"
+            outcome = "unclear"
+        else:
+            predicted = "tier-1" if result.get("tier1_applicable") else "tier-2"
+            outcome = "correct" if predicted == call else "wrong"
+        rows.append({"flow_id": flow_id, "tier_call": call, "classifier": predicted, "outcome": outcome,
+                     "categories": result.get("categories")})
+    decided = [r for r in rows if r["outcome"] in {"correct", "wrong"}]
+    correct = sum(r["outcome"] == "correct" for r in decided)
+    return {
+        "flows": len(rows),
+        "correct": correct,
+        "wrong": len(decided) - correct,
+        "unclear": sum(r["outcome"] == "unclear" for r in rows),
+        "not_classified": sum(r["outcome"] == "not classified" for r in rows),
+        "accuracy_over_all_flows": _round(correct / len(rows)) if rows else None,
+        "rows": rows,
+    }
+
+
 def evaluate(
     runs: list[RunFindings],
     annotations: dict[Pair, dict[str, str]],
     adjudications: dict[Pair, str] | None = None,
+    *,
+    tier_calls: dict[str, str] | None = None,
+    run_records: dict[str, dict] | None = None,
 ) -> dict[str, object]:
     """Full evaluation: agreement once, then scores per pipeline run."""
     adjudications = adjudications or {}
@@ -355,6 +452,8 @@ def evaluate(
         },
         "annotated_pairs": len(annotations),
         "agreement": cohens_kappa(annotations),
+        "agreement_all_labels": all_labels_kappa(annotations),
+        "agreement_binary": binary_kappa(annotations),
         "unresolved": {
             "count": len(unresolved),
             "share_of_scored_pairs": _round(share),
@@ -364,6 +463,10 @@ def evaluate(
         "runs": [score_run(run, gold, set(annotations)) for run in runs],
         "judge_agreement": judge_agreement(runs),
         "judgments": judgments(runs, annotations, gold),
+        "classifier": {
+            name: classifier_accuracy(record, tier_calls)
+            for name, record in (run_records or {}).items()
+        } if tier_calls else {},
     }
 
 
@@ -385,6 +488,20 @@ def to_markdown(result: dict[str, object]) -> str:
         f"Cohen's kappa (pre-discussion, MET/PARTIAL/NOT_MET): "
         f"{_fmt(agreement['kappa'])} over {agreement['pairs']} pairs "
         f"(observed agreement {_fmt(agreement['observed_agreement'])}).",
+        "",
+        "| Agreement (pre-discussion) | Pairs | Raw agreement | Kappa | Left out |",
+        "|---|---|---|---|---|",
+        f"| All labels (MET/NOT_MET/PARTIAL/N/A/NC) | {result['agreement_all_labels']['pairs']} | "
+        f"{_fmt(result['agreement_all_labels']['observed_agreement'])} | "
+        f"{_fmt(result['agreement_all_labels']['kappa'])} | "
+        f"{result['agreement_all_labels']['excluded_both_nc']} both NC |",
+        f"| Binary (positive vs MET) | {result['agreement_binary']['pairs']} | "
+        f"{_fmt(result['agreement_binary']['observed_agreement'])} | "
+        f"{_fmt(result['agreement_binary']['kappa'])} | "
+        f"{result['agreement_binary']['dropped_nc_or_na']} with NC or N/A |",
+        f"| Verdicts only (MET/NOT_MET/PARTIAL) | {agreement['pairs']} | "
+        f"{_fmt(agreement['observed_agreement'])} | {_fmt(agreement['kappa'])} | |",
+        "",
         f"Unresolved pairs: {unresolved['count']} "
         f"({_fmt(unresolved['share_of_scored_pairs'])} of scored pairs)"
         + (" — over 5%, supervisor to rule." if unresolved["needs_supervisor_ruling"] else "."),
@@ -410,6 +527,13 @@ def to_markdown(result: dict[str, object]) -> str:
             "| Group | TP | FP | FN | Precision | Recall | F1 |",
             "|---|---|---|---|---|---|---|",
         ]
+        strict = run["overall_strict"]
+        lines.insert(len(lines) - 2, (
+            f"Strict overall (pairs with no finding counted as misses: "
+            f"{strict['missing_counted_as_miss']}): precision {_fmt(strict['precision'])}, "
+            f"recall {_fmt(strict['recall'])}, F1 {_fmt(strict['f1'])}."
+        ))
+        lines.insert(len(lines) - 2, "")
         rows = [("Overall", run["overall"])]
         rows += [(name, value) for name, value in run["by_tier"].items()]
         rows += [(name, value) for name, value in run["by_requirement"].items()]
@@ -432,5 +556,21 @@ def to_markdown(result: dict[str, object]) -> str:
                 + " | ".join(str(matrix[gold_label][p]) for p in VERDICTS)
                 + " |"
             )
+        lines.append("")
+    for name, accuracy in result.get("classifier", {}).items():
+        lines += [
+            f"## Classifier vs settled tier calls ({name})",
+            "",
+            f"{accuracy['correct']} of {accuracy['flows']} correct, {accuracy['wrong']} wrong, "
+            f"{accuracy['unclear']} unclear (both tiers judged), "
+            f"{accuracy['not_classified']} not classified.",
+            "",
+            "| Flow | Tier call | Classifier | Outcome |",
+            "|---|---|---|---|",
+        ]
+        lines += [
+            f"| {r['flow_id']} | {r['tier_call']} | {r['classifier'] or '–'} | {r['outcome']} |"
+            for r in accuracy["rows"]
+        ]
         lines.append("")
     return "\n".join(lines)

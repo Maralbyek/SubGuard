@@ -17,13 +17,21 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
   6 Dec 2026). Evidence goes first and is prompt-cached; screenshots on/off;
   one retry if an answer breaks the JSON contract. Clauses come from the
   requirement-to-clause map by direct lookup. CLI: `subguard-judge`.
-- **DAT-02 (initial mapping):** `data/requirement-clause-map.json` maps the
+- **DAT-02 (mapping):** `data/requirement-clause-map.json` maps the
   Draft 1.2 checklist rows to extracted clauses. T1-05 is excluded. Tier 1
-  applicability depends on the prescribed service categories under the 2014 Order;
-  ETT scope for single-vendor sites remains subject to supervisor review.
-- **Classifier/retriever (baseline):** a keyword-based public landing-page
-  classifier and local TF-IDF clause retriever are implemented. They are
-  prototypes, not validated legal or statistical classifiers.
+  applicability depends on the prescribed service categories under the 2014 Order.
+  The ETT Regulations 2024 are treated as covering a supplier's own website
+  (team decision, 10 Dec 2026; see the map's metadata).
+- **Classifier/retriever:** a keyword-based classifier reads the captured
+  text (it is a prototype, scored against the annotators' tier calls), and the
+  Retriever reads each requirement's clauses from the map by direct lookup.
+- **Evaluation unit (10 Dec 2026):** one flow per business = every captured page
+  of that business, judged together, as the annotators label it
+  (`data/evaluation-bundles.json`).
+- **Second judge:** `--provider gemini` runs the same prompt on Gemini for the
+  Claude-vs-Gemini cross-check (Ch3 s3.1).
+- **Database:** `subguard-db` stores runs, findings, annotations and evaluation
+  summaries in PostgreSQL (Neon) from the JSON files.
 - **BLD-12:** offline evaluator (`subguard-evaluate`). Scores stored finding
   JSON files against two annotators' labels without re-running the pipeline:
   P/R/F1 overall, per tier and per requirement; 3x3 confusion matrix; Cohen's
@@ -31,7 +39,7 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
 - **BLD-09:** one self-contained HTML report per flow from its finding JSON
   files (`subguard-report`).
 - **BLD-10:** `subguard-pipeline` runs capture, Claude judge, then report.
-- **Not implemented yet:** database persistence.
+- **Step-by-step evaluation run:** [`docs/evaluation-runbook.md`](docs/evaluation-runbook.md).
 
 ## Repository layout
 
@@ -41,10 +49,11 @@ db/schema.sql                PostgreSQL schema for BLD-03
 src/subguard/
   flow_capture/               Playwright flow capture implementation
   classifier/                  Public landing-page category baseline
-  retriever/                   Requirement mapping and local TF-IDF search
-  judge/                      Prompt, finding helpers, and Claude API judge
+  retriever/                   Requirement-to-clause lookup
+  judge/                      Prompt, finding helpers, Claude and Gemini judges, bundles
+  db/                         PostgreSQL loader (subguard-db)
   reporting/                  Per-flow HTML report generator
-  evaluator/                  Offline evaluator (BLD-12)
+  evaluator/                  Offline evaluator (BLD-12) and labelling-sheet converter
 tests/                        Automated tests
 ```
 
@@ -103,12 +112,13 @@ categories under the 2014 Order. Applicability
 of the 2024 ETT Regulations to single-vendor supplier sites also remains open
 for supervisor review.
 
-`subguard.classifier.classify_public_page(url)` reads a public landing page's
-title, description, and visible text. The keyword rules are only a first-pass
-prototype; unknown or mixed categories are marked for manual review.
-`subguard.retriever.Retriever` can return the manually mapped clauses for a
-requirement or rank the local catalog with TF-IDF cosine similarity. This
-small local lexical index is a baseline, not a trained legal embedding model.
+`subguard.classifier.classify_service(page_text=...)` applies the keyword
+rules to captured text (`--auto-tiers`); `classify_public_page(url)` does the
+same from a live landing page. Unknown or mixed categories are marked for
+manual review and both tiers are judged; every classification is saved in
+`run.json` and scored against the annotators' settled tier calls.
+`subguard.retriever.Retriever` returns the manually mapped clauses for a
+requirement.
 
 ## Judge preparation and offline test
 
@@ -167,15 +177,21 @@ clearly marked as synthetic; use only verified legal text for an actual check.
 
 ## Database
 
-BLD-03 targets PostgreSQL, hosted on the team's selected provider. Apply the
-schema with a PostgreSQL client using the `DATABASE_URL` value in `.env`:
+PostgreSQL (Neon free plan). Put the connection string in `.env` as
+`DATABASE_URL`, install the extra once, then load the JSON outputs:
 
 ```powershell
-psql "$env:DATABASE_URL" -f db/schema.sql
+py -m pip install -e ".[db]"
+subguard-db init            # creates the tables, or upgrades an older database
+subguard-db load-catalog
+subguard-db load-run --run out/run-sonnet-on
+subguard-db load-annotations --annotations out/annotations.csv
+subguard-db save-evaluation --name sonnet-on --metrics out/evaluation.json
+subguard-db summary
 ```
 
-The schema does not include credentials. Never commit `.env` or a real
-`DATABASE_URL`.
+Every command can be repeated; rows already stored are reused. The schema does
+not include credentials. Never commit `.env` or a real `DATABASE_URL`.
 
 ## Tests
 
@@ -195,6 +211,12 @@ whose gold label is `N/A` or `NC` are excluded and counted; annotator
 disagreements with no adjudicated label are unresolved, excluded and counted
 (flagged for the supervisor above 5% of scored pairs); kappa uses the
 pre-discussion labels over `MET` / `PARTIAL` / `NOT_MET`.
+
+Added 10 Dec 2026 (annotation guideline v0.8 §8 step 6): the all-labels kappa
+(NC and N/A included; pairs both annotators marked NC left out), the binary
+kappa on the P/R/F1 split, a strict P/R/F1 that counts a missing finding as a
+miss, and classifier accuracy against the settled tier calls (`--tier-calls`).
+Turn the two labelling sheets into `annotations.csv` with `subguard-annotations`.
 
 Inputs:
 
@@ -246,9 +268,13 @@ py -m subguard.judge.cli --capture captures/comparison-set/06-sooka-signup --out
 py -m subguard.judge.cli --capture captures/comparison-set/<flow> --out out/run-on --model claude-sonnet-5-5
 ```
 
-Findings are saved as `<flow-folder>__<requirement>.json`, the format the
-offline evaluator reads. `run.json` records the model, screenshots on/off and
-token usage (for the cost-per-flow test, EVL-04).
+Findings are saved as `<flow>__<requirement>.json`, the format the
+offline evaluator reads. `run.json` records the model, screenshots on/off,
+tokens and seconds overall and per flow (NFR1, NFR2); it is rewritten after
+every call. Busy, rate-limit and network errors are retried; a call that still
+fails is logged and the run continues, and `--resume` skips pairs already saved.
+For evaluation runs use `--bundles`, `--auto-tiers` and `--model claude-sonnet-5-5`
+(see the runbook).
 
 ## Generate a report (BLD-09)
 
@@ -276,3 +302,15 @@ subguard-pipeline `
 Use only public pages and test data. API calls incur charges; test with Haiku
 and a limited set of requirements using `--only T2-01,T2-02`.
 For annotation decisions, see [`docs/annotation-guideline.md`](docs/annotation-guideline.md).
+
+## Capture the comparison set
+
+```powershell
+py scripts/capture_comparison_set.py              # all targets
+py scripts/capture_comparison_set.py --only viu   # the practice flow only
+```
+
+Each outcome goes to `captures/comparison-set/capture-log.csv`: `OK`, `SUSPECT`
+(a screen looks like a bot check or an error page: open it), `PARTIAL` (stopped
+part-way; screens already taken are kept) or `FAILED`. `manifest.json` records
+when the flow was captured, each screen's HTTP status and any warning.
