@@ -118,8 +118,9 @@ TARGETS: list[tuple[str, str, str, str, list[str], str | None, str]] = [
     ("P-viu-signup", "Viu (practice)", "sign-up",
      "https://www.viu.com/ott/my/en/", [], None, "Practice only. Homepage."),
     ("P-viu-premium", "Viu (practice)", "sign-up",
-     "https://www.viu.com/ott/my/en/premium", [], None,
-     "Practice only. Premium plan and price page; check the screenshot shows the plans."),
+     "https://www.viu.com/ott/my/en/premium", [], "text=/RM\\s?\\d/",
+     "Practice only. Plans load after the page: wait for an RM price (10 Dec: without it the "
+     "screenshot was the loading spinner)."),
     ("P-viu-cancel-terms", "Viu (practice)", "cancellation",
      "https://www.viu.com/ott/my/en/all/terms", [], None, "Practice only. Check the page before relying on it."),
     ("P-viu-terms-conditions", "Viu (practice)", "cancellation",
