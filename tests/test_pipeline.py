@@ -71,3 +71,76 @@ def test_pipeline_does_not_make_report_when_judging_fails(monkeypatch, capsys):
 
     assert result == 1
     assert "report generation was not run" in capsys.readouterr().err
+
+
+def test_auto_tiers_limits_confident_non_prescribed_service_to_tier_two(
+    tmp_path, monkeypatch
+):
+    visible_text = tmp_path / "visible-text.txt"
+    visible_text.write_text("Watch movies through streaming.", encoding="utf-8")
+    judge_args_seen = []
+
+    class FakeCapturer:
+        def __init__(self, _output_dir):
+            pass
+
+        def capture(self, *_args, **_kwargs):
+            return SimpleNamespace(
+                screens=[SimpleNamespace(visible_text_path=str(visible_text))],
+                output_dir="captures/sample",
+            )
+
+    monkeypatch.setattr(pipeline, "FlowCapturer", FakeCapturer)
+    monkeypatch.setattr(
+        pipeline,
+        "judge_main",
+        lambda args: judge_args_seen.extend(args) or 0,
+    )
+    monkeypatch.setattr(pipeline, "generate_reports", lambda *_args: [])
+
+    result = pipeline.main(
+        [
+            "--url", "https://example.test/signup",
+            "--flow-type", "sign-up",
+            "--auto-tiers",
+        ]
+    )
+
+    assert result == 0
+    assert judge_args_seen[judge_args_seen.index("--tiers") + 1] == "tier-2"
+
+
+def test_auto_tiers_keeps_both_tiers_for_unknown_service(tmp_path, monkeypatch, capsys):
+    visible_text = tmp_path / "visible-text.txt"
+    visible_text.write_text("An online subscription.", encoding="utf-8")
+    judge_args_seen = []
+
+    class FakeCapturer:
+        def __init__(self, _output_dir):
+            pass
+
+        def capture(self, *_args, **_kwargs):
+            return SimpleNamespace(
+                screens=[SimpleNamespace(visible_text_path=str(visible_text))],
+                output_dir="captures/sample",
+            )
+
+    monkeypatch.setattr(pipeline, "FlowCapturer", FakeCapturer)
+    monkeypatch.setattr(
+        pipeline,
+        "judge_main",
+        lambda args: judge_args_seen.extend(args) or 0,
+    )
+    monkeypatch.setattr(pipeline, "generate_reports", lambda *_args: [])
+
+    result = pipeline.main(
+        [
+            "--url", "https://example.test/signup",
+            "--flow-type", "sign-up",
+            "--auto-tiers",
+        ]
+    )
+
+    assert result == 0
+    assert "--tiers" not in judge_args_seen
+    assert "Manual review required; judging both tiers." in capsys.readouterr().out
