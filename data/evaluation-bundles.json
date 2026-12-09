@@ -27,6 +27,6 @@
      "captures": ["10-spotify-signup"]},
     {"flow_id": "viu", "business": "Viu Malaysia (practice only, never scored)",
      "practice": true,
-     "captures": ["P-viu-signup", "P-viu-premium", "P-viu-cancel-terms", "P-viu-terms-conditions"]}
+     "captures": ["P-viu-signup", "P-viu-premium", "P-viu-cancel-terms"]}
   ]
 }

@@ -15,9 +15,10 @@ Screens are renumbered 1..N across the bundle; each screen keeps its real URL.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+from subguard.flow_capture.capturer import page_warning
 from subguard.flow_capture.models import CapturedFlow, CapturedScreen
 from subguard.judge.judge import load_captured_flow
 
@@ -72,6 +73,19 @@ def combine_flows(flow_id: str, flows: list[tuple[str, CapturedFlow]]) -> Captur
     )
 
 
+def _blocked(screen: CapturedScreen) -> bool:
+    """A bot-check, error or empty page is not the business's page: leave it out.
+
+    Re-checked from the saved text, so captures made before the capture-time
+    check (6 Dec) are filtered too. Their rows are NC for the annotators.
+    """
+    try:
+        text = Path(screen.visible_text_path).read_text(encoding="utf-8")
+    except OSError:
+        return True
+    return page_warning(None, "", text) is not None
+
+
 def load_bundles(
     definition_path: str | Path,
     captures_root: str | Path,
@@ -105,10 +119,15 @@ def load_bundles(
                 missing.append(folder)
                 continue
             flow = load_captured_flow(manifest)
-            if not flow.screens:
+            usable = tuple(s for s in flow.screens if not _blocked(s))
+            if not usable:
                 missing.append(folder)
                 continue
-            loaded.append((folder, flow))
+            if len(usable) < len(flow.screens):
+                missing.extend(
+                    f"{folder} screen {s.order}" for s in flow.screens if s not in usable
+                )
+            loaded.append((folder, replace(flow, screens=usable)))
         if not loaded:
             message = f"{flow_id}: none of its capture folders exist under {root}."
             if skip_empty:

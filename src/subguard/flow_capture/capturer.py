@@ -39,6 +39,10 @@ _BLOCK_MARKERS = (
     "403 forbidden",
     "404 not found",
     "page not found",
+    "performing security verification",
+    "security service to protect",
+    "you have been blocked",
+    "not authorized to access",
 )
 
 

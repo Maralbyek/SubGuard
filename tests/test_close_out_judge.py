@@ -77,7 +77,7 @@ def test_bundle_puts_signup_first_and_renumbers(tmp_path):
 
 
 def test_bundle_skips_failed_capture_and_lists_it(tmp_path):
-    _capture(tmp_path, "ok", "sign-up", ["plans"])
+    _capture(tmp_path, "ok", "sign-up", ["Monthly plan RM29.90, renews every month until cancelled."])
     bundles = load_bundles(_definition(tmp_path, [
         {"flow_id": "biz", "captures": ["ok", "never-captured"]}]), tmp_path)
     assert bundles[0].missing == ("never-captured",) and bundles[0].flow_types == ("sign-up",)
@@ -140,7 +140,7 @@ def test_client_does_not_retry_a_bad_request(monkeypatch):
 
 
 def test_failed_call_is_logged_run_continues_and_run_json_is_written(tmp_path, capsys):
-    _capture(tmp_path / "cap", "s", "sign-up", ["Price RM10 monthly"])
+    _capture(tmp_path / "cap", "s", "sign-up", ["Monthly plan RM10, billed every month until you cancel."])
     out = tmp_path / "out"
     status = main(["--bundles", str(_definition(tmp_path, [{"flow_id": "biz", "captures": ["s"]}])),
                    "--captures-root", str(tmp_path / "cap"), "--out", str(out),
@@ -161,7 +161,7 @@ def test_failed_call_is_logged_run_continues_and_run_json_is_written(tmp_path, c
 
 
 def test_auto_tiers_keeps_streaming_service_to_tier_2(tmp_path, capsys):
-    _capture(tmp_path / "cap", "s", "sign-up", ["Watch movies and TV shows, streaming plans"])
+    _capture(tmp_path / "cap", "s", "sign-up", ["Watch movies and TV shows on our streaming plans, billed monthly."])
     main(["--bundles", str(_definition(tmp_path, [{"flow_id": "viu", "captures": ["s"]}])),
           "--captures-root", str(tmp_path / "cap"), "--out", str(tmp_path / "o"),
           "--auto-tiers", "--dry-run"])
@@ -185,8 +185,8 @@ def test_shipped_bundle_file_names_every_capture_target_once():
 
 
 def test_empty_bundle_is_skipped_in_a_run_and_practice_left_out(tmp_path, capsys):
-    _capture(tmp_path / "cap", "s", "sign-up", ["Price RM10 monthly"])
-    _capture(tmp_path / "cap", "v", "sign-up", ["Watch movies streaming"])
+    _capture(tmp_path / "cap", "s", "sign-up", ["Monthly plan RM10, billed every month until you cancel."])
+    _capture(tmp_path / "cap", "v", "sign-up", ["Watch movies on our streaming service, billed monthly."])
     definition = _definition(tmp_path, [
         {"flow_id": "biz", "captures": ["s"]},
         {"flow_id": "perk", "captures": ["perk-signup"]},
@@ -222,7 +222,7 @@ def test_gemini_needs_an_explicit_model(tmp_path):
 
 
 def test_gemini_run_writes_its_own_findings(tmp_path):
-    _capture(tmp_path / "cap", "s", "sign-up", ["Price RM10 monthly"])
+    _capture(tmp_path / "cap", "s", "sign-up", ["Monthly plan RM10, billed every month until you cancel."])
     out = tmp_path / "gemini"
     status = main(["--bundles", str(_definition(tmp_path, [{"flow_id": "biz", "captures": ["s"]}])),
                    "--captures-root", str(tmp_path / "cap"), "--out", str(out), "--only", "T2-01",
@@ -244,3 +244,23 @@ def test_judge_gets_the_same_row_rules_as_the_annotators():
     assert "missing review step alone is PARTIAL" in t215.question_text
     assert "Labelling rule" not in clause_for_requirement(Retriever(), by_code["T2-02"]).question_text
     assert {c for c, r in by_code.items() if r.get("labelling_rule")} == {"T1-03", "T1-04", "T2-01", "T2-14", "T2-15"}
+
+
+def test_block_pages_are_left_out_of_a_bundle(tmp_path):
+    _capture(tmp_path, "good", "sign-up", ["Monthly plan RM29.90, renews every month until cancelled."])
+    _capture(tmp_path, "cf", "cancellation", [
+        "support.example.my Performing security verification. This website uses a security service "
+        "to protect against malicious bots."])
+    _capture(tmp_path, "mixed", "sign-up", ["Loading...", "Plan step: RM120 a month, 12-month minimum term."])
+    bundles = load_bundles(_definition(tmp_path, [{"flow_id": "biz", "captures": ["good", "cf", "mixed"]}]), tmp_path)
+    bundle = bundles[0]
+    assert bundle.flow_types == ("sign-up",) and len(bundle.flow.screens) == 2
+    assert bundle.missing == ("cf", "mixed screen 1")
+
+
+def test_compact_dom_keeps_evidence_and_drops_styling():
+    from subguard.judge.judge import compact_dom
+
+    html = ('<div class="x y z" style="color:red" data-track="1"><a id="cancel" href="/cancel" '
+            'aria-label="Cancel plan" class="btn">Cancel   your\n plan</a></div>')
+    assert compact_dom(html) == '<div><a id="cancel" href="/cancel" aria-label="Cancel plan">Cancel your plan</a></div>'

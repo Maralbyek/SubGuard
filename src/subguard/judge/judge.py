@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Literal
 
@@ -134,6 +136,62 @@ JUDGE_INSTRUCTIONS = (
 )
 
 
+# Attributes the judge needs to name an element; styling and framework attributes
+# (class, style, data-*) carry no compliance evidence and made up half of large pages.
+_KEPT_ATTRIBUTES = {
+    "id", "name", "href", "type", "role", "alt", "title", "value", "for",
+    "placeholder", "action", "method", "lang", "dir", "checked", "selected", "disabled",
+}
+
+
+class _CompactDom(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.parts: list[str] = []
+
+    @staticmethod
+    def _attrs(attrs: list[tuple[str, str | None]]) -> str:
+        kept = []
+        for key, value in attrs:
+            key = key.lower()
+            if key in _KEPT_ATTRIBUTES or key.startswith("aria-"):
+                kept.append(key if value is None else f'{key}="{value[:200]}"')
+        return (" " + " ".join(kept)) if kept else ""
+
+    def handle_starttag(self, tag, attrs):
+        self.parts.append(f"<{tag}{self._attrs(attrs)}>")
+
+    def handle_startendtag(self, tag, attrs):
+        self.parts.append(f"<{tag}{self._attrs(attrs)}/>")
+
+    def handle_endtag(self, tag):
+        self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data):
+        data = re.sub(r"\s+", " ", data)
+        if data.strip():
+            self.parts.append(data)
+
+    def handle_entityref(self, name):
+        self.parts.append(f"&{name};")
+
+    def handle_charref(self, name):
+        self.parts.append(f"&#{name};")
+
+
+def compact_dom(html: str) -> str:
+    """The saved DOM without styling attributes and repeated whitespace.
+
+    The file on disk is unchanged (it stays the audit copy); only the copy sent
+    to the judge is compacted. Structure, text, ids, links, names, roles and
+    aria labels are kept, so the judge can still name the responsible element.
+    """
+    parser = _CompactDom()
+    parser.feed(html)
+    parser.close()
+    return "".join(parser.parts)
+
+
 def build_evidence_text(flow: CapturedFlow) -> str:
     """Instructions plus the ordered page evidence; identical for every clause of a flow."""
     if not flow.screens:
@@ -148,7 +206,7 @@ def build_evidence_text(flow: CapturedFlow) -> str:
                 "visible_text": Path(screen.visible_text_path).read_text(
                     encoding="utf-8"
                 ),
-                "dom_html": Path(screen.dom_path).read_text(encoding="utf-8"),
+                "dom_html": compact_dom(Path(screen.dom_path).read_text(encoding="utf-8")),
             }
         )
 

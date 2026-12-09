@@ -113,8 +113,8 @@ TARGETS: list[tuple[str, str, str, str, list[str], str | None, str]] = [
      "https://www.spotify.com/my-en/premium/", [], None, "Sign-up only."),
     # Practice flow (annotator calibration only, not scored).
     # 10 Dec: the 6 Dec Viu capture was the homepage only (no plan page), so 11 of 16
-    # rows were NC. Added the Premium plan page and the Malaysian Terms and Conditions,
-    # using the URL pattern Viu uses for its other countries; confirm both screenshots.
+    # rows were NC. Added the Premium plan page (its plans show only after login, so it
+    # stays NC); the copyright-statement T&C URL served the same page as /all/terms, so it was dropped.
     ("P-viu-signup", "Viu (practice)", "sign-up",
      "https://www.viu.com/ott/my/en/", [], None, "Practice only. Homepage."),
     ("P-viu-premium", "Viu (practice)", "sign-up",
@@ -123,9 +123,6 @@ TARGETS: list[tuple[str, str, str, str, list[str], str | None, str]] = [
      "screenshot was the loading spinner)."),
     ("P-viu-cancel-terms", "Viu (practice)", "cancellation",
      "https://www.viu.com/ott/my/en/all/terms", [], None, "Practice only. Check the page before relying on it."),
-    ("P-viu-terms-conditions", "Viu (practice)", "cancellation",
-     "https://www.viu.com/ott/my/en/copyright-statement/terms-and-conditions", [], None,
-     "Practice only. Subscription terms (renewal, cancellation, refunds)."),
 ]
 
 
