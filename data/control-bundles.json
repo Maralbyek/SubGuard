@@ -1,0 +1,10 @@
+{
+  "description": "Controlled test flows (scripts/make_control_flows.py): a fictional gym, FitLab Malaysia, with a complete five-step flow in a compliant and a violating version. Answer key: data/control-answer-key.csv. Run with --captures-root captures/control.",
+  "version": "1.0 (10 Dec 2026)",
+  "bundles": [
+    {"flow_id": "control-compliant", "business": "FitLab Malaysia (controlled, compliant)",
+     "captures": ["compliant-plans", "compliant-plans-bm", "compliant-checkout", "compliant-confirmation", "compliant-cancel", "compliant-terms"]},
+    {"flow_id": "control-violating", "business": "FitLab Malaysia (controlled, violating)",
+     "captures": ["violating-plans", "violating-checkout", "violating-confirmation", "violating-cancel", "violating-terms"]}
+  ]
+}

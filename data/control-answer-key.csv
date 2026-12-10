@@ -1,0 +1,45 @@
+flow_url,requirement_code,label,reason
+bundle:control-compliant,T1-01,MET,compliant by design
+bundle:control-compliant,T1-02,MET,compliant by design
+bundle:control-compliant,T1-03,MET,compliant by design
+bundle:control-compliant,T1-04,MET,compliant by design
+bundle:control-compliant,T1-06,MET,compliant by design
+bundle:control-compliant,T1-07,MET,compliant by design
+bundle:control-compliant,T2-01,MET,compliant by design
+bundle:control-compliant,T2-02,MET,compliant by design
+bundle:control-compliant,T2-03,MET,compliant by design
+bundle:control-compliant,T2-04,MET,compliant by design
+bundle:control-compliant,T2-05,MET,compliant by design
+bundle:control-compliant,T2-06,MET,compliant by design
+bundle:control-compliant,T2-07,MET,compliant by design
+bundle:control-compliant,T2-08,MET,compliant by design
+bundle:control-compliant,T2-09,MET,compliant by design
+bundle:control-compliant,T2-10,MET,compliant by design
+bundle:control-compliant,T2-11,MET,compliant by design
+bundle:control-compliant,T2-12,MET,compliant by design
+bundle:control-compliant,T2-13,MET,compliant by design
+bundle:control-compliant,T2-14,MET,compliant by design
+bundle:control-compliant,T2-15,MET,compliant by design
+bundle:control-compliant,T2-16,MET,compliant by design
+bundle:control-violating,T1-01,NOT_MET,planted violation
+bundle:control-violating,T1-02,NOT_MET,planted violation
+bundle:control-violating,T1-03,NOT_MET,planted violation
+bundle:control-violating,T1-04,NOT_MET,planted violation
+bundle:control-violating,T1-06,NOT_MET,planted violation
+bundle:control-violating,T1-07,NOT_MET,planted violation
+bundle:control-violating,T2-01,PARTIAL,planted violation
+bundle:control-violating,T2-02,PARTIAL,planted violation
+bundle:control-violating,T2-03,NOT_MET,planted violation
+bundle:control-violating,T2-04,NOT_MET,planted violation
+bundle:control-violating,T2-05,NOT_MET,planted violation
+bundle:control-violating,T2-06,NOT_MET,planted violation
+bundle:control-violating,T2-07,NOT_MET,planted violation
+bundle:control-violating,T2-08,PARTIAL,planted violation
+bundle:control-violating,T2-09,NOT_MET,planted violation
+bundle:control-violating,T2-10,NOT_MET,planted violation
+bundle:control-violating,T2-11,NOT_MET,planted violation
+bundle:control-violating,T2-12,NOT_MET,planted violation
+bundle:control-violating,T2-13,NOT_MET,planted violation
+bundle:control-violating,T2-14,NOT_MET,planted violation
+bundle:control-violating,T2-15,NOT_MET,planted violation
+bundle:control-violating,T2-16,NOT_MET,planted violation

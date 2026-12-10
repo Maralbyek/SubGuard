@@ -41,12 +41,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--annotations",
-        required=True,
-        help="CSV: flow_url, requirement_code, annotator, label (pre-discussion).",
+        help="CSV: flow_url, requirement_code, annotator, label (pre-discussion). "
+        "Required unless --answer-key is given.",
     )
     parser.add_argument(
         "--adjudications",
         help="Optional CSV: flow_url, requirement_code, label (agreed after discussion).",
+    )
+    parser.add_argument(
+        "--answer-key",
+        help="Score against a fixed answer key (flow_url, requirement_code, label) instead of "
+        "annotators, e.g. data/control-answer-key.csv. Agreement figures do not apply.",
     )
     parser.add_argument(
         "--tier-calls",
@@ -59,8 +64,17 @@ def main(argv: list[str] | None = None) -> int:
         help="Write every human and AI judgment per pair, agreed or not (CSV, empty 'reason' column).",
     )
     args = parser.parse_args(argv)
+    if bool(args.annotations) == bool(args.answer_key):
+        parser.error("give either --annotations (real flows) or --answer-key (controlled flows)")
 
     try:
+        if args.answer_key:
+            # A fixed key is one agreed label per pair: two identical "annotators" make it the
+            # gold label; kappa is then 1 by construction and is not reported as agreement.
+            key = load_adjudications(args.answer_key)
+            annotations = {pair: {"key-a": label, "key-b": label} for pair, label in key.items()}
+        else:
+            annotations = load_annotations(args.annotations)
         runs = [load_findings(name, folder) for name, folder in args.run]
         records = {}
         for name, folder in args.run:
@@ -69,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                 records[name] = json.loads(record_path.read_text(encoding="utf-8"))
         result = evaluate(
             runs,
-            load_annotations(args.annotations),
+            annotations,
             load_adjudications(args.adjudications),
             tier_calls=load_tier_calls(args.tier_calls),
             run_records=records,
@@ -79,6 +93,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     markdown = to_markdown(result)
+    if args.answer_key:
+        markdown = (
+            "Scored against a fixed answer key (controlled flows): the agreement rows below are "
+            "1 by construction and are not inter-annotator agreement.\n\n" + markdown
+        )
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

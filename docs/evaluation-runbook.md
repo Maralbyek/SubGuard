@@ -131,6 +131,17 @@ subguard-db save-evaluation --name final --metrics out/evaluation.json
 subguard-db summary
 ```
 
+## 9b. Controlled test (all 22 rows, known answers)
+
+A fictional gym, FitLab Malaysia, with a complete flow in a compliant and a
+violating version. The answer key is fixed by design, so no labelling is needed.
+
+```powershell
+py scripts/make_control_flows.py
+py -m subguard.judge.cli --bundles data/control-bundles.json --captures-root captures/control --auto-tiers --model claude-sonnet-5-5 --out out/control-sonnet-on
+py -m subguard.evaluator.cli --run control=out/control-sonnet-on --answer-key data/control-answer-key.csv --markdown-out out/control-evaluation.md
+```
+
 ## 10. Check before anything counts
 
 Send Khalid (for Claude to check) the `out/` folder: every `run.json`, the
