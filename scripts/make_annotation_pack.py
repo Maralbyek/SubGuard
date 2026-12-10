@@ -13,16 +13,16 @@ Writes out/annotation-pack/:
                         flow x checklist row, labels empty
 
 Nothing from SubGuard's findings is read or shown (guideline s3, decision 1).
-Open the pages from this folder: images are linked from captures/comparison-set.
+Each page is self-contained (screenshots embedded), so it can be shared as it is.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import html
 import json
-import os
 from pathlib import Path
 
 from subguard.flow_capture.capturer import page_warning
@@ -77,7 +77,8 @@ def build(only: set[str] | None, captures: Path, out: Path) -> list[str]:
                         f"<p class='url'>{html.escape(screen.url)}</p></section>")
                     continue
                 screen_no += 1
-                image = Path(os.path.relpath(screen.screenshot_path, out)).as_posix()
+                data = base64.b64encode(Path(screen.screenshot_path).read_bytes()).decode("ascii")
+                image = f"data:image/png;base64,{data}"
                 parts.append(
                     f"<section><h2>Screen {screen_no} <span>{html.escape(flow.flow_type)} · "
                     f"{html.escape(name)}</span></h2><p class='url'>{html.escape(screen.url)}</p>"

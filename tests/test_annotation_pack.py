@@ -36,7 +36,7 @@ def test_pack_for_sooka_orders_screens_marks_nc_and_has_no_verdicts(tmp_path):
     pack.build({"sooka"}, captures, out)
     page = (out / "sooka.html").read_text(encoding="utf-8")
     assert page.index("Screen 1") < page.index("Not usable")
-    assert "exclusive of 8% tax" in page and "verdict" not in page.lower().replace("no subguard verdicts", "")
+    assert "data:image/png;base64," in page and "exclusive of 8% tax" in page and "verdict" not in page.lower().replace("no subguard verdicts", "")
     rows = list(csv.DictReader(open(out / "blank-sheet.csv", encoding="utf-8")))
     assert len(rows) == 22 and rows[0]["label"] == "" and rows[0]["flow_id"] == "sooka"
 
