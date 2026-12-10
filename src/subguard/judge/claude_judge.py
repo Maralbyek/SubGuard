@@ -378,5 +378,16 @@ def applicable_requirements(
 def write_run_record(run: RunRecord, out_dir: str | Path) -> Path:
     path = Path(out_dir) / "run.json"
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        # A new run (for example a --resume) must not erase an earlier run's record:
+        # keep the old one beside it as run-<its run_id>.json.
+        try:
+            old_id = json.loads(path.read_text(encoding="utf-8")).get("run_id")
+        except (ValueError, OSError):
+            old_id = None
+        if old_id and old_id != run.run_id:
+            keep = path.with_name(f"run-{old_id}.json")
+            if not keep.exists():
+                path.replace(keep)
     path.write_text(json.dumps(run.to_dict(), indent=2) + "\n", encoding="utf-8")
     return path

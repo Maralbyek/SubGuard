@@ -264,3 +264,14 @@ def test_compact_dom_keeps_evidence_and_drops_styling():
     html = ('<div class="x y z" style="color:red" data-track="1"><a id="cancel" href="/cancel" '
             'aria-label="Cancel plan" class="btn">Cancel   your\n plan</a></div>')
     assert compact_dom(html) == '<div><a id="cancel" href="/cancel" aria-label="Cancel plan">Cancel your plan</a></div>'
+
+
+def test_run_record_keeps_earlier_run(tmp_path):
+    from subguard.judge.claude_judge import RunRecord, write_run_record
+    first = RunRecord(model="m", screenshots_on=True)
+    write_run_record(first, tmp_path)
+    second = RunRecord(model="m", screenshots_on=True)
+    write_run_record(second, tmp_path)
+    write_run_record(second, tmp_path)  # same run written again: no extra copy
+    assert (tmp_path / f"run-{first.run_id}.json").exists()
+    assert len(list(tmp_path.glob("run-*.json"))) == 1
