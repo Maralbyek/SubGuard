@@ -181,7 +181,7 @@ def test_shipped_bundle_file_names_every_capture_target_once():
     definition = json.loads((root / "data" / "evaluation-bundles.json").read_text(encoding="utf-8"))
     named = [c for b in definition["bundles"] for c in b["captures"]]
     assert sorted(named) == sorted(target_ids) and len(named) == len(set(named))
-    assert sum(1 for b in definition["bundles"] if not b.get("practice")) == 11
+    assert sum(1 for b in definition["bundles"] if not b.get("practice")) == 12
 
 
 def test_empty_bundle_is_skipped_in_a_run_and_practice_left_out(tmp_path, capsys):

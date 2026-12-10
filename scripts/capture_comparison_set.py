@@ -111,6 +111,23 @@ TARGETS: list[tuple[str, str, str, str, list[str], str | None, str]] = [
      "https://www.netflix.com/my/", [], None, "Sign-up only."),
     ("10-spotify-signup", "Spotify Malaysia", "sign-up",
      "https://www.spotify.com/my-en/premium/", [], None, "Sign-up only."),
+    # 11 CHi Fitness (added 10 Dec, Comparison Set v1.2): the complete-coverage candidate
+    # from the 10 Dec search. Gym (prescribed). Public pages only; the PerfectGym sign-up
+    # behind "BUY NOW" is not walked (NFR4), so T2-13, T2-15 and T2-16 stay NC.
+    ("11-chi-signup-membership", "CHi Fitness Malaysia", "sign-up",
+     "https://chi-fitness.com/membership/", [], None, "Plans, RM150/Mo, 'Price excluding tax', company number."),
+    ("11-chi-signup-freetrial", "CHi Fitness Malaysia", "sign-up",
+     "https://chi-fitness.com/free-trial/", [], None, "Free trial terms (T2-04)."),
+    ("11-chi-signup-enquiries", "CHi Fitness Malaysia", "sign-up",
+     "https://chi-fitness.com/enquiries/", [], None, "Phone 1300-222-348 (T2-08)."),
+    ("11-chi-signup-club", "CHi Fitness Malaysia", "sign-up",
+     "https://chi-fitness.com/clubs/starling/", [], None, "Club address and phone (T2-09)."),
+    ("11-chi-cancel-clubrules", "CHi Fitness Malaysia", "cancellation",
+     "https://chi-fitness.com/club-rules/", [], None, "Departure fee, walk-in cancellation, notice period."),
+    ("11-chi-cancel-terms", "CHi Fitness Malaysia", "cancellation",
+     "https://chi-fitness.com/terms-and-conditions/", [], None, "Refund policy, comfort guarantee."),
+    ("11-chi-cancel-faq", "CHi Fitness Malaysia", "cancellation",
+     "https://chi-fitness.com/faq/", [], None, "Cancellation Q&A."),
     # Practice flow (annotator calibration only, not scored).
     # 10 Dec: the 6 Dec Viu capture was the homepage only (no plan page), so 11 of 16
     # rows were NC. Added the Premium plan page (its plans show only after login, so it
