@@ -6,6 +6,8 @@ Every evaluation run uses `--auto-tiers` and `--model claude-sonnet-5-5`.
 
 ## 0. Once per laptop
 
+On Windows with Smart App Control, the `subguard-*.exe` launchers are blocked, so every command here uses `py -m`.
+
 ```powershell
 git pull
 py -m pip install -e ".[dev,db]"
@@ -32,7 +34,7 @@ still cannot be captured stays NC for the annotators.
 ## 2. Count the calls before paying (free)
 
 ```powershell
-subguard-judge --bundles data/evaluation-bundles.json --auto-tiers `
+py -m subguard.judge.cli --bundles data/evaluation-bundles.json --auto-tiers `
   --model claude-sonnet-5-5 --out out/run-sonnet-on --dry-run
 ```
 
@@ -42,7 +44,7 @@ left out automatically (none of its pages could be captured).
 ## 3. Cost test on SMI (measures cost per call)
 
 ```powershell
-subguard-judge --bundles data/evaluation-bundles.json --flows smi --auto-tiers `
+py -m subguard.judge.cli --bundles data/evaluation-bundles.json --flows smi --auto-tiers `
   --model claude-sonnet-5-5 --out out/run-sonnet-on
 ```
 
@@ -55,9 +57,9 @@ the card statement (ADM-02). The SMI findings are kept; step 4 skips them.
 ## 4. Full run (BLD-11), screenshots on
 
 ```powershell
-subguard-judge --bundles data/evaluation-bundles.json --auto-tiers `
+py -m subguard.judge.cli --bundles data/evaluation-bundles.json --auto-tiers `
   --model claude-sonnet-5-5 --out out/run-sonnet-on --resume
-subguard-report --findings out/run-sonnet-on --out-dir out/reports-sonnet-on
+py -m subguard.reporting.cli --findings out/run-sonnet-on --out-dir out/reports-sonnet-on
 ```
 
 If the run stops (network, balance), run the same command again: `--resume`
@@ -68,14 +70,14 @@ time per flow (NFR1) for EVL-04.
 ## 5. Screenshots off (the with/without comparison, EVL-02)
 
 ```powershell
-subguard-judge --bundles data/evaluation-bundles.json --auto-tiers `
+py -m subguard.judge.cli --bundles data/evaluation-bundles.json --auto-tiers `
   --model claude-sonnet-5-5 --screenshots off --out out/run-sonnet-off --resume
 ```
 
 ## 6. Second judge (cross-check, Ch3 s3.1)
 
 ```powershell
-subguard-judge --bundles data/evaluation-bundles.json --auto-tiers `
+py -m subguard.judge.cli --bundles data/evaluation-bundles.json --auto-tiers `
   --provider gemini --model <model name from Google AI Studio> --pause 5 `
   --out out/run-gemini --resume
 ```
@@ -85,10 +87,17 @@ client retries rate-limit errors. Record the model name used in Ch4.
 
 ## 7. Labels (EVL-01), after guideline v1.0 is frozen
 
+Build the annotators' pack first (evidence pages + blank sheet, no verdicts):
+
+```powershell
+py scripts/make_annotation_pack.py
+```
+
+
 Each annotator downloads their Google Sheet as CSV (§9 columns). Then:
 
 ```powershell
-subguard-annotations --sheet khalid.csv --sheet mk.csv `
+py -m subguard.evaluator.annotations --sheet khalid.csv --sheet mk.csv `
   --out-annotations out/annotations.csv --out-tier-calls out/tier-calls.csv
 ```
 
@@ -99,7 +108,7 @@ file is written.
 ## 8. Scores (EVL-02)
 
 ```powershell
-subguard-evaluate --run sonnet-on=out/run-sonnet-on --run sonnet-off=out/run-sonnet-off `
+py -m subguard.evaluator.cli --run sonnet-on=out/run-sonnet-on --run sonnet-off=out/run-sonnet-off `
   --run gemini=out/run-gemini --annotations out/annotations.csv `
   --adjudications out/adjudications.csv --tier-calls out/tier-calls.csv `
   --json-out out/evaluation.json --markdown-out out/evaluation.md --judgments-out out/judgments.csv
