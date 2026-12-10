@@ -93,6 +93,11 @@ def main(argv: list[str] | None = None, *, client=None) -> int:
     parser.add_argument("--resume", action="store_true",
                         help="Skip pairs whose finding file already exists in --out.")
     parser.add_argument("--dry-run", action="store_true", help="List the calls without calling Claude.")
+    parser.add_argument(
+        "--show-verdicts",
+        action="store_true",
+        help="Print each verdict. Off by default so annotators stay blind until their labels are frozen.",
+    )
     args = parser.parse_args(argv)
     if args.model is None:
         if args.provider == "gemini":
@@ -206,7 +211,10 @@ def main(argv: list[str] | None = None, *, client=None) -> int:
                 stats.screenshot_tiles_sent, stats.screenshot_tiles_dropped = sent, dropped
                 write_run_record(judge.run, out)
             save_finding(finding, out / f"{name}__{code}.json", flow_url=flow.source_url, requirement_code=code)
-            print(f"[{finding.verdict}] {name} {code} ({finding.confidence_score:.0%})")
+            if args.show_verdicts:
+                print(f"[{finding.verdict}] {name} {code} ({finding.confidence_score:.0%})")
+            else:
+                print(f"[saved] {name} {code}")
         judge.run.complete = not stopped and failed == 0 and rejected == 0
     finally:
         judge.run.finished_at = datetime_now()
