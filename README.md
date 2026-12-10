@@ -39,6 +39,7 @@ subscription sign-up or cancellation flows against the Consumer Protection Act
 - **BLD-09:** one self-contained HTML report per flow from its finding JSON
   files (`subguard-report`).
 - **BLD-10:** `subguard-pipeline` runs capture, Claude judge, then report.
+- **BLD-13:** `subguard-web` puts that pipeline behind a local web page.
 - **Step-by-step evaluation run:** [`docs/evaluation-runbook.md`](docs/evaluation-runbook.md).
 
 ## Repository layout
@@ -302,6 +303,22 @@ subguard-pipeline `
 Use only public pages and test data. API calls incur charges; test with Haiku
 and a limited set of requirements using `--only T2-01,T2-02`.
 For annotation decisions, see [`docs/annotation-guideline.md`](docs/annotation-guideline.md).
+
+## Local web page (BLD-13)
+
+The same pipeline behind a small page, standard library only:
+
+```powershell
+py -m subguard.web
+```
+
+Open http://127.0.0.1:8765, paste a public URL, pick sign-up or cancellation
+and press Check. Progress shows on the page and the report opens below it when
+the run ends. One check runs at a time; each keeps its files in
+`out/web/<job id>`. The server listens on this computer only. The page shows
+verdicts, so annotators do not run it on the twelve evaluation businesses
+before their labels are frozen.
+
 
 ## Capture the comparison set
 

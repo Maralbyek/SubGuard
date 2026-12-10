@@ -28,6 +28,7 @@ subguard-judge = "subguard.judge.cli:main"
 subguard-report = "subguard.reporting.cli:main"
 subguard-pipeline = "subguard.pipeline:main"
 subguard-db = "subguard.db.loader:main"
+subguard-web = "subguard.web:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
